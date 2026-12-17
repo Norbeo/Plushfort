@@ -13,6 +13,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run build
+      - name: Generate icons and splash
+        run: npx --yes @capacitor/assets generate --android --assetPath assets
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
