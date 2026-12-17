@@ -323,6 +323,7 @@ function drawBonusPanel(G) {
   dark('Tap anywhere to close', W / 2, 440, 11, 'center', 600);
 }
 function summonBtn(G, gold, cost, full) {
+  if (drag) { const u = scene === 'classic' ? G.board[drag.r][drag.c] : G.units[drag.i]; if (u) { const hot = inRect(drag, BTN.summon); button(BTN.summon, 'Recycle', '+' + G.sellValue(u) + ' {coin}', true, hot ? 'orange' : 'red'); return; } }
   const ok = G.state === 'play' && gold >= cost && !full;
   button(BTN.summon, full ? 'Board full' : 'Summon', full ? 'Merge some!' : '{coin} ' + cost, ok, 'pink');
 }
@@ -409,7 +410,7 @@ const CL = (function () {
     if (G.state === 'choose') { chooseTap(p, G); return; }
     if (inRect(p, R.pause)) { paused = true; return; }
     if (inRect(p, R.bon)) { bonView = true; paused = true; return; }
-    if (inRect(p, BTNm.summon)) { if (G.summon()) { buzz(10); AUDIO.play('summon'); } return; }
+    if (inRect(p, BTNm.summon)) { if (G.summon()) { buzz(10); AUDIO.play('summon'); } else if (!G.emptyCells().length && G.gold >= G.summonCost()) toast('Board full! Drag a hero onto the button to recycle it'); return; }
     if (inRect(p, BTNm.ad)) { if (G.adLeft > 0) startAd('champion'); return; }
     if (inRect(p, BTNm.speed)) { speed = speed === 1 ? 2 : 1; return; }
     const cell = cellAt(p);
@@ -417,7 +418,7 @@ const CL = (function () {
   }
   function move(p) { if (drag) { drag.x = p.x; drag.y = p.y; drag.over = cellAt(p); } }
   function up() {
-    if (!drag) return; const t = cellAt(drag);
+    if (!drag) return; if (inRect(drag, BTNm.summon) && G.sell(drag.r, drag.c)) { buzz(15); AUDIO.play('coin'); drag = null; return; } const t = cellAt(drag);
     if (t) { const res = G.move(drag.r, drag.c, t.r, t.c); if (res === 'merge') { buzz(25); AUDIO.play('merge'); if (!save.tut) { save.tut = true; persist(); } } }
     drag = null;
   }
@@ -827,7 +828,7 @@ cv.addEventListener('pointerdown', e => {
     if (G.state === 'choose') { chooseTap(p, G); return; }
     if (inRect(p, R.pause)) { paused = true; curGameWasMerge = false; return; }
     if (inRect(p, R.bon) && (G.picked || []).length) { bonView = true; paused = true; return; }
-    if (inRect(p, BTN.summon)) { if (G.summon()) buzz(10); return; }
+    if (inRect(p, BTN.summon)) { if (G.summon()) buzz(10); else if (!G.emptySlots().length && G.gold >= G.summonCost()) toast('Board full! Drag a hero onto the button to recycle it'); return; }
     if (inRect(p, BTN.spell)) { if (G.castSpell()) { save.spellUsed = true; persist(); buzz(30); shake = 0.25; } else if (G.spellT > 0) toast('Starfall is recharging'); return; }
     if (inRect(p, BTN.ad)) { if (G.adLeft > 0) startAd('champion'); return; }
     if (inRect(p, BTN.speed)) { speed = speed === 1 ? 2 : 1; return; }
@@ -838,7 +839,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { const p = pos(e); if (scene === 'classic') CL.move(p); else if (drag) { drag.x = p.x; drag.y = p.y; drag.over = slotAt(p, 32); } });
 function endDrag() {
   if (scene === 'classic') { CL.up(); return; }
-  if (!drag) return; const t = slotAt(drag, 36);
+  if (!drag) return; if (inRect(drag, BTN.summon) && game.sell(drag.i)) { buzz(15); AUDIO.play('coin'); burst(drag.x, drag.y, 10, ['#ffd84d', '#fff'], 90, 0.5, 3); drag = null; sel = null; return; } const t = slotAt(drag, 36);
   if (t >= 0 && t !== drag.i) { const res = game.move(drag.i, t); if (res === 'merge') { buzz(25); AUDIO.play('merge'); if (!save.tut) { save.tut = true; persist(); } } else if (res) AUDIO.play('click'); sel = null; }
   drag = null;
 }

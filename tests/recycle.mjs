@@ -1,0 +1,20 @@
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root = path.resolve('dist'); const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { let f = path.join(root, q.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader('content-type', mime[path.extname(f)] || 'x'); r.end(d); } }); }).listen(0);
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const pg = await b.newPage({ viewport: { width: 360, height: 640 } });
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await pg.goto(`http://localhost:${srv.port || srv.address().port}/`); await pg.waitForTimeout(2500);
+const res = await pg.evaluate(async () => {
+  const T = window.__pfTest; T.newGame(window.TD.LEVELS[0]); const g = T.game(); g.gold = 5000; g.state = 'play';
+  while (g.summon()) {} const n0 = g.units.filter(Boolean).length, gold0 = g.gold;
+  const cv = document.getElementById('c'), r = cv.getBoundingClientRect(), k = r.width / 360;
+  const slot = g.units.findIndex(Boolean), s = g.map.slots[slot];
+  const ev = (t, x, y) => cv.dispatchEvent(new PointerEvent(t, { clientX: r.left + x * k, clientY: r.top + y * k, pointerId: 1, bubbles: true }));
+  ev('pointerdown', s.x, s.y); ev('pointermove', 90, 600); await new Promise(r => setTimeout(r, 100)); ev('pointerup', 90, 600);
+  await new Promise(r => setTimeout(r, 100));
+  return { n0, n1: g.units.filter(Boolean).length, gain: g.gold - gold0 };
+});
+console.log(JSON.stringify(res), 'errors', JSON.stringify(errs));
+await b.close(); srv.close();

@@ -174,6 +174,13 @@ class Game {
     return this.addUnit(this.randomType(), 1);
   }
 
+  /* Recycler un défenseur contre un peu d'or : évite le blocage quand le terrain est plein. */
+  sellValue(u) { return Math.max(4, Math.round(5 * Math.pow(1.7, u.lvl - 1))); }
+  sell(r, c) {
+    const u = this.board[r][c]; if (!u || this.state === 'over') return false;
+    this.gold += this.sellValue(u); this.board[r][c] = null; return true;
+  }
+
   /* Récompense « pub » (simulée dans le prototype, AdMob rewarded en vrai) */
   adReward() {
     if (this.adLeft <= 0 || this.state === 'over') return false;

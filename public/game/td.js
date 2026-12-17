@@ -274,6 +274,12 @@ class TDGame {
     this.gold -= cost; this.summons++;
     const i = this.addUnit(this.randomType(), 1); this.events.push({ t: 'summon' }); return i !== false;
   }
+  /* Recycler un défenseur contre un peu d'or : évite le blocage quand le terrain est plein. */
+  sellValue(u) { return Math.max(4, Math.round(5 * Math.pow(1.7, u.lvl - 1))); }
+  sell(i) {
+    const u = this.units[i]; if (!u || this.state === 'over' || this.state === 'win') return false;
+    this.gold += this.sellValue(u); this.units[i] = null; this.events.push({ t: 'sell' }); return true;
+  }
   adReward() {
     if (this.adLeft <= 0 || this.state === 'over') return false;
     this.adLeft--;
