@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Plushfort</string>
+    <string name="title_activity_main">Plushfort</string>
+    <string name="package_name">com.norbeo.plushfort</string>
+    <string name="custom_url_scheme">com.norbeo.plushfort</string>
+</resources>
