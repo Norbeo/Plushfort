@@ -4,9 +4,7 @@
    - Achats intégrés via RevenueCat (projet RevenueCat PROPRE à Plushfort, distinct de Meldkeep)
    Sur le web, ce fichier ne fait rien : le jeu garde ses pubs/achats simulés (window.MTPlatform).
    ============================================================ */
-import '@fontsource/baloo-2/latin-500.css';
-import '@fontsource/baloo-2/latin-700.css';
-import '@fontsource/baloo-2/latin-800.css';
+import '@fontsource/lilita-one/latin-400.css';
 import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, RewardAdPluginEvents } from '@capacitor-community/admob';
 import { Purchases } from '@revenuecat/purchases-capacitor';

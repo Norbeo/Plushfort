@@ -221,17 +221,17 @@ function drawIcon(name) {
 /* ============================================================
    DÉCORS : 10 thèmes. Le décor est dessiné sans route ; la route est tracée par le jeu par-dessus.
    ============================================================ */
-const THEMES = {
-  meadow: { top: '#bff0ff', bot: '#a8e6a1', road: '#fff0cf', edge: '#d9a46b', deco: ['flower', 'bush', 'cloud'], dot: '#fff' },
-  forest: { top: '#d5f7d0', bot: '#84d27e', road: '#f7e6bf', edge: '#b88a54', deco: ['tree', 'bush', 'flower'], dot: '#e9ffe0' },
-  autumn: { top: '#ffe9c4', bot: '#f5b96b', road: '#ffeccf', edge: '#c47f3d', deco: ['tree_o', 'pumpkin', 'bush_o'], dot: '#fff3dc' },
-  sky:    { top: '#9fd8ff', bot: '#d7efff', road: '#ffffff', edge: '#8ec5f0', deco: ['cloud', 'cloud', 'star_d'], dot: '#ffffff' },
-  beach:  { top: '#ffe9c7', bot: '#8fe3f0', road: '#fff5d6', edge: '#e2b86e', deco: ['shell', 'palm', 'wave'], dot: '#fff' },
-  swamp:  { top: '#d6f0d0', bot: '#8cc9a8', road: '#e8e0bd', edge: '#8b8a5a', deco: ['reed', 'bush', 'pond'], dot: '#f0ffe6' },
-  shroom: { top: '#f3d9ff', bot: '#c9a8f0', road: '#fff0f7', edge: '#b078c8', deco: ['mushroom', 'flower_p', 'sparkle'], dot: '#fff0ff' },
-  desert: { top: '#ffe0a8', bot: '#f6c36e', road: '#fff0cf', edge: '#d49a4b', deco: ['cactus', 'rock', 'bone'], dot: '#fff7dd' },
-  snow:   { top: '#d9efff', bot: '#f2f8ff', road: '#ffffff', edge: '#a9c9e8', deco: ['pine', 'snowman', 'flake'], dot: '#ffffff' },
-  castle: { top: '#ffc9e4', bot: '#ffb2d6', road: '#fff2f8', edge: '#d46fa3', deco: ['candy', 'lolly', 'sparkle'], dot: '#fff' },
+const THEMES = {   // palettes plus profondes, route de terre cerclée de brun foncé
+  meadow: { top: '#7ec8f0', bot: '#5fae4a', road: '#d9b985', edge: '#4a2f1c', deco: ['flower', 'bush', 'cloud'], dot: '#e8ffd0' },
+  forest: { top: '#8fcf9a', bot: '#2f8a4a', road: '#cfae7c', edge: '#3d2616', deco: ['tree', 'bush', 'flower'], dot: '#c9f2b0' },
+  autumn: { top: '#f2b36a', bot: '#c9692a', road: '#e0bf8c', edge: '#4a2814', deco: ['tree_o', 'pumpkin', 'bush_o'], dot: '#ffe0a8' },
+  sky:    { top: '#5aa8f0', bot: '#b8dcff', road: '#f2ecdf', edge: '#33507a', deco: ['cloud', 'cloud', 'star_d'], dot: '#ffffff' },
+  beach:  { top: '#f6cf8a', bot: '#2fb6c9', road: '#ecd29a', edge: '#5a3a1c', deco: ['shell', 'palm', 'wave'], dot: '#fff7dc' },
+  swamp:  { top: '#7fae8c', bot: '#3f7a62', road: '#bfae7a', edge: '#33301a', deco: ['reed', 'bush', 'pond'], dot: '#cfe8b8' },
+  shroom: { top: '#a778d8', bot: '#5a3a9a', road: '#d4b2c8', edge: '#2e1a4a', deco: ['mushroom', 'flower_p', 'sparkle'], dot: '#e8c8ff' },
+  desert: { top: '#f0b25a', bot: '#d98a2e', road: '#e8cf9a', edge: '#5a3414', deco: ['cactus', 'rock', 'bone'], dot: '#ffe8b0' },
+  snow:   { top: '#8cb8e0', bot: '#dcebf8', road: '#f4f8fc', edge: '#3d5a7a', deco: ['pine', 'snowman', 'flake'], dot: '#ffffff' },
+  castle: { top: '#5a3a7a', bot: '#8f4a6a', road: '#cdb08a', edge: '#2a1424', deco: ['candy', 'lolly', 'sparkle'], dot: '#ffd8f0' },
 };
 function rng32(seed) { let a = seed | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function drawDeco(g, kind, x, y, s, r) {
@@ -283,10 +283,11 @@ function drawRoad(g, map, theme) {
   const T = THEMES[theme] || THEMES.meadow;
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   const path = () => { g.beginPath(); map.path.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
-  path(); g.strokeStyle = 'rgba(70,40,90,0.18)'; g.lineWidth = map.roadHalf * 2 + 16; g.save(); g.translate(0, 4); g.stroke(); g.restore();
-  path(); g.strokeStyle = T.edge; g.lineWidth = map.roadHalf * 2 + 9; g.stroke();
-  path(); g.strokeStyle = T.road; g.lineWidth = map.roadHalf * 2; g.stroke();
-  path(); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 5; g.setLineDash([2, 13]); g.stroke(); g.setLineDash([]);
+  path(); g.strokeStyle = 'rgba(10,4,2,0.4)'; g.lineWidth = map.roadHalf * 2 + 16; g.save(); g.translate(0, 5); g.stroke(); g.restore();
+  path(); g.strokeStyle = '#1c0f08'; g.lineWidth = map.roadHalf * 2 + 10; g.stroke();
+  path(); g.strokeStyle = T.edge; g.lineWidth = map.roadHalf * 2 + 5; g.stroke();
+  path(); g.strokeStyle = T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
+  path(); g.strokeStyle = 'rgba(70,40,20,0.22)'; g.lineWidth = 4; g.setLineDash([3, 14]); g.stroke(); g.setLineDash([]);
   g.restore();
 }
 

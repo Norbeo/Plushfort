@@ -6,17 +6,17 @@
    ============================================================ */
 (function (root) {
 const A = root.PFArt;
-const FONT = '"Baloo 2", "Nunito", "Segoe UI", Roboto, Arial, sans-serif';
-const INK = '#4a2c5a';
-const PAL = {
-  pink:   ['#ff9ac8', '#ff5b9f', '#c42d75'],
-  green:  ['#8ee59a', '#3fc766', '#1f8f43'],
-  blue:   ['#8fd8ff', '#3fa6f0', '#1f6fb5'],
-  yellow: ['#ffe27a', '#ffbf2e', '#c9860b'],
-  purple: ['#c9a8ff', '#8f66f0', '#5b34b5'],
-  red:    ['#ff9a9a', '#f0504f', '#a82424'],
-  gray:   ['#e3dcec', '#bdb2cc', '#8c80a0'],
-  orange: ['#ffc08a', '#ff8f3a', '#c4540a'],
+const FONT = '"Lilita One", "Baloo 2", "Segoe UI", Roboto, Arial, sans-serif';
+const INK = '#2a1810';
+const PAL = {   // [clair, principal, ombre] — couleurs franches, aucun pastel
+  pink:   ['#ff6f9c', '#e8336f', '#8f1a45'],
+  green:  ['#7fdc6a', '#37a935', '#1c6a22'],
+  blue:   ['#5fb8ff', '#2b7fe0', '#174c96'],
+  yellow: ['#ffd84a', '#f0a30f', '#9a5d06'],
+  purple: ['#b58cff', '#7a4ce0', '#43268f'],
+  red:    ['#ff7a62', '#d93a26', '#85180d'],
+  gray:   ['#bfb6a6', '#9a917f', '#5f5849'],
+  orange: ['#ffa24a', '#e8741a', '#8f3f06'],
 };
 function make(ctx) {
   const T = /\{(\w+)\}/;
@@ -46,35 +46,36 @@ function make(ctx) {
   function rr(x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  /* panneau peluche : fond crème, bord rose, couture pointillée */
+  /* panneau parchemin : fond crème chaud, cadre brun épais, filet doré */
   function panel(x, y, w, h, o) {
-    o = o || {}; const r = o.r || 18, fill = o.fill || '#fff8fc', edge = o.edge || '#ff9ac8';
+    o = o || {}; const r = o.r || 14, fill = o.fill || '#f7e9c8', edge = o.edge || INK;
     ctx.save();
-    ctx.globalAlpha = 0.22; rr(x + 2, y + 5, w, h, r); ctx.fillStyle = '#6b2f6b'; ctx.fill(); ctx.globalAlpha = 1;
-    rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = edge; ctx.stroke();
-    if (!o.flat) { rr(x + 6, y + 6, w - 12, h - 12, Math.max(4, r - 6)); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = o.stitch || 'rgba(255,154,200,0.55)'; ctx.stroke(); ctx.setLineDash([]); }
+    rr(x, y + 5, w, h, r); ctx.fillStyle = 'rgba(20,8,4,0.45)'; ctx.fill();
+    rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = edge; ctx.stroke();
+    if (!o.flat) { rr(x + 5, y + 5, w - 10, h - 10, Math.max(4, r - 5)); ctx.lineWidth = 2; ctx.strokeStyle = o.stitch || '#c9962e'; ctx.stroke(); }
     ctx.restore();
   }
-  /* bouton bonbon. rect {x,y,w,h} ; sub = petite ligne dessous ; col = clé de PAL */
+  /* bouton franc : aplat dégradé léger, contour noir épais, ombre dure */
   function button(rect, label, sub, enabled, col, o) {
-    o = o || {}; const p = PAL[enabled === false ? 'gray' : (col || 'pink')], { x, y, w, h } = rect, r = Math.min(h / 2, 16);
-    const press = o.press ? 2 : 0;
+    o = o || {}; const p = PAL[enabled === false ? 'gray' : (col || 'pink')], { x, y, w, h } = rect, r = Math.min(h / 2.4, 13);
+    const press = o.press ? 3 : 0;
     ctx.save();
-    rr(x, y + 4, w, h, r); ctx.fillStyle = p[2]; ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, p[0]); g.addColorStop(1, p[1]);
-    rr(x, y + press, w, h, r); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.globalAlpha = 0.5; rr(x + 8, y + press + 3, w - 16, h * 0.28, h * 0.14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1;
+    rr(x, y + 5, w, h, r); ctx.fillStyle = INK; ctx.fill();
+    rr(x, y + 3, w, h, r); ctx.fillStyle = p[2]; ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, p[0]); g.addColorStop(0.55, p[1]); g.addColorStop(1, p[1]);
+    rr(x, y + press, w, h, r); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.globalAlpha = 0.28; rr(x + 5, y + press + 4, w - 10, h * 0.22, r * 0.6); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1;
     const cy = y + press + h / 2;
-    if (sub) { fit(label, x + w / 2, cy - h * 0.17, h * 0.36, w - 14); fit(sub, x + w / 2, cy + h * 0.24, h * 0.27, w - 14, '#fff7c2'); }
+    if (sub) { fit(label, x + w / 2, cy - h * 0.17, h * 0.36, w - 14); fit(sub, x + w / 2, cy + h * 0.24, h * 0.27, w - 14, '#ffe9a0'); }
     else fit(label, x + w / 2, cy, Math.min(20, h * 0.42), w - 14);
     ctx.restore();
   }
   function fit(s, x, y, size, maxW, color) { let sz = size; const t = tw(s, sz); if (t > maxW) sz = Math.max(8, size * maxW / t); text(s, x, y, sz, color || '#fff', 'center', 700); }
   function bar(x, y, w, h, frac, col, bg) {
     frac = Math.max(0, Math.min(1, frac));
-    rr(x, y, w, h, h / 2); ctx.fillStyle = bg || 'rgba(74,44,90,0.35)'; ctx.fill();
+    rr(x, y, w, h, h / 2); ctx.fillStyle = bg || 'rgba(30,14,8,0.55)'; ctx.fill();
     if (frac > 0) { rr(x, y, Math.max(h, w * frac), h, h / 2); ctx.fillStyle = col || '#ff5b9f'; ctx.fill(); ctx.globalAlpha = 0.45; rr(x + 3, y + 1.5, Math.max(h, w * frac) - 6, h * 0.35, h * 0.18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1; }
-    rr(x, y, w, h, h / 2); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    rr(x, y, w, h, h / 2); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   }
   function wrapLines(s, maxW, size, weight) {
     ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT; const words = String(s).split(' '), out = []; let cur = '';
@@ -85,9 +86,9 @@ function make(ctx) {
     const ls = wrapLines(s, maxW, size); ls.forEach((l, i) => text(l, x, y + i * lh, size, color || INK, align || 'center', 600, stroke === undefined ? null : stroke)); return ls.length;
   }
   const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-  function dim(a, W, H) { ctx.fillStyle = 'rgba(60,20,70,' + a + ')'; ctx.fillRect(0, 0, W, H); }
+  function dim(a, W, H) { ctx.fillStyle = 'rgba(14,6,20,' + a + ')'; ctx.fillRect(0, 0, W, H); }
   function stars(cx, y, n, r, gap) { for (let i = 0; i < 3; i++) { const im = A.icon(i < n ? 'star' : 'star_off'), s = r * 2.2, yy = y - (i === 1 ? 5 : 0); ctx.drawImage(im, cx + (i - 1) * gap - s / 2, yy - s / 2, s, s); } }
-  function pill(x, y, w, h, fill) { rr(x, y, w, h, h / 2); ctx.fillStyle = fill || 'rgba(255,255,255,0.85)'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke(); }
+  function pill(x, y, w, h, fill) { rr(x, y, w, h, h / 2); ctx.fillStyle = fill || '#f7e9c8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
   return { text, dark, tw, icon, rr, panel, button, bar, wrap, wrapLines, inRect, dim, stars, pill, fit, PAL, FONT, INK };
 }
 root.PFUI = { make, PAL, FONT, INK };

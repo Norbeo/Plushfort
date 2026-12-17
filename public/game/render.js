@@ -203,7 +203,7 @@ function spinFinish() {
 /* ============================================================
    DESSIN DES SCÈNES DE JEU
    ============================================================ */
-function bgFor(theme, map, key) { const b = A.background(theme, map, key); ctx.drawImage(b.img, 0, 0, W, H); }
+function bgFor(theme, map, key) { const b = A.background(theme, map, key); ctx.drawImage(b.img, 0, 0, W, H); const v = ctx.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 420); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,6,20,0.38)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
 function sprite(im, cx, cy, h, flash) {
   const w = im.width * h / im.height;
   if (flash) { ctx.save(); ctx.filter = 'brightness(1.8) saturate(0.6)'; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore(); } else ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
@@ -239,14 +239,14 @@ function drawTDScene() {
   ctx.save(); ctx.translate(s0.x, s0.y); const gr = ctx.createRadialGradient(0, 0, 3, 0, 0, 26 + pl * 5); gr.addColorStop(0, 'rgba(255,90,140,0.75)'); gr.addColorStop(1, 'rgba(255,90,140,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 26 + pl * 5, 0, TAU); ctx.fill(); ctx.restore();
   const gimg = A.ext('gate'); const e = m.end;
   if (gimg) sprite(gimg, e[0], e[1] - 12, 70);
-  else { const gx = e[0], gy = e[1]; ctx.save(); ctx.translate(gx, gy); rr(-24, -34, 48, 40, 8); ctx.fillStyle = '#ffc2d8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); for (const x of [-24, -8, 8]) { rr(x, -44, 16, 14, 4); ctx.fillStyle = '#ffc2d8'; ctx.fill(); ctx.stroke(); } rr(-9, -18, 18, 24, 9); ctx.fillStyle = '#a07cf0'; ctx.fill(); ctx.stroke(); icon('heart', 0, -30, 14); ctx.restore(); }
+  else { const gx = e[0], gy = e[1]; ctx.save(); ctx.translate(gx, gy); rr(-24, -34, 48, 40, 8); ctx.fillStyle = '#b9a98c'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke(); for (const x of [-24, -8, 8]) { rr(x, -44, 16, 14, 4); ctx.fillStyle = '#b9a98c'; ctx.fill(); ctx.stroke(); } rr(-9, -18, 18, 24, 9); ctx.fillStyle = '#6a4a2a'; ctx.fill(); ctx.stroke(); icon('heart', 0, -30, 14); ctx.restore(); }
   // emplacements
   const hint = (!save.tut && game.level.id === 1) ? mergePairTD() : null;
   game.map.slots.forEach((s, i) => {
     const free = !game.units[i], hot = drag && drag.over === i;
     ctx.save(); ctx.translate(s.x, s.y);
-    ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffe27a' : (free ? 'rgba(255,255,255,0.65)' : 'rgba(255,200,225,0.85)'); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = hot ? '#ff9a2e' : '#ff7eb6'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffd84a' : (free ? 'rgba(247,233,200,0.55)' : 'rgba(247,233,200,0.9)'); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = hot ? '#f0a30f' : '#2a1810'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(42,24,16,0.55)'; ctx.stroke(); ctx.setLineDash([]);
     if (hint && (hint[0] === i || hint[1] === i)) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); ctx.beginPath(); ctx.ellipse(0, 2, 29, 25, 0, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
     ctx.restore();
   });
@@ -273,7 +273,7 @@ function drawMon(en, p) {
   sprite(A.monster(en.kind), 0, 0, sz * (en.big > 1 ? 1.15 : 1), en.flash > 0);
   if (chill || frozen) { ctx.globalAlpha = frozen ? 0.5 : 0.28; ctx.fillStyle = '#9fe4ff'; ctx.beginPath(); ctx.ellipse(0, 4, sz * 0.4, sz * 0.42, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.restore();
-  if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#ff5b9f' : '#6fe08f'); }
+  if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#e8336f' : '#37a935'); }
 }
 function drawFxTD() {
   for (const f of game.fx) {
@@ -303,11 +303,11 @@ function topBar(G, title, wallLabel) {
   panel(-6, -10, W + 12, 70, { r: 18, flat: true });
   icon('heart', 22, 22, 22);
   const frac = Math.max(0, G.wall / G.wallMax);
-  bar(38, 15, 128, 14, frac, frac > 0.4 ? '#ff5b9f' : '#f0504f'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
+  bar(38, 15, 128, 14, frac, frac > 0.4 ? '#d93a26' : '#a82424'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
   dark(title, 38, 44, 12, 'left', 700);
-  pill(178, 10, 124, 26, '#fffbe6'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#e0890a', 'center', 800);
+  pill(178, 10, 124, 26, '#f7e9c8'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#9a5d06', 'center', 800);
   const spent = G.level && G.level.waves ? ' / ' + G.level.waves : '';
-  dark('Wave ' + G.wave + spent, 240, 48, 12, 'center', 800, '#c42d75');
+  dark('Wave ' + G.wave + spent, 240, 48, 12, 'center', 800, '#8a2410');
   // bouton pause
   button(R.pause, '', null, true, 'purple'); ctx.fillStyle = '#fff'; rr(324, 16, 6, 18, 2); ctx.fill(); rr(334, 16, 6, 18, 2); ctx.fill();
 }
@@ -319,7 +319,7 @@ function drawBonusPanel(G) {
   dim(0.5, W, H); panel(30, 120, 300, 340); text('Blessings so far', W / 2, 150, 20, '#fff', 'center', 800);
   const cnt = {}; (G.picked || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
   const BL = (scene === 'classic' ? MTc.BONUSES : BONUSES);
-  Object.keys(cnt).slice(0, 8).forEach((id, i) => { const b = BL.find(x => x.id === id); if (b) { dark(b.name + (cnt[id] > 1 ? '  x' + cnt[id] : ''), 50, 186 + i * 34, 14, 'left', 800, '#c42d75'); dark(b.desc, 50, 203 + i * 34, 10.5, 'left', 600); } });
+  Object.keys(cnt).slice(0, 8).forEach((id, i) => { const b = BL.find(x => x.id === id); if (b) { dark(b.name + (cnt[id] > 1 ? '  x' + cnt[id] : ''), 50, 186 + i * 34, 14, 'left', 800, '#8a2410'); dark(b.desc, 50, 203 + i * 34, 10.5, 'left', 600); } });
   dark('Tap anywhere to close', W / 2, 440, 11, 'center', 600);
 }
 function summonBtn(G, gold, cost, full) {
@@ -357,15 +357,15 @@ const CL = (function () {
     const es = G.enemies.slice().sort((a, b) => a.y - b.y);
     for (const e of es) { if (e.y < -2) continue; const K = MTc.CFG.KINDS[e.kind], x = e.col * CW + CW / 2, y = LANE_Y + e.y, sz = Math.min(66, K.size * 1.05), hop = Math.abs(Math.sin((now * 6) + e.id)) * 4;
       shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); sprite(A.monster(e.kind), 0, 0, sz, e.flash > 0); ctx.restore();
-      if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#ff5b9f' : '#6fe08f'); } }
+      if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#e8336f' : '#37a935'); } }
     // mur
-    for (let c = 0; c < COLS; c++) { rr(c * CW + 3, WALL_Y, CW - 6, 26, 9); ctx.fillStyle = G.leakT > 0 ? '#ff9a9a' : '#ffc2d8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); rr(c * CW + 12, WALL_Y - 7, CW - 24, 12, 4); ctx.fillStyle = '#ffd6e7'; ctx.fill(); ctx.stroke(); }
+    for (let c = 0; c < COLS; c++) { rr(c * CW + 3, WALL_Y, CW - 6, 26, 9); ctx.fillStyle = G.leakT > 0 ? '#ff7a62' : '#b9a98c'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke(); rr(c * CW + 12, WALL_Y - 7, CW - 24, 12, 4); ctx.fillStyle = '#d6c7a8'; ctx.fill(); ctx.stroke(); }
     fxMerge();
     // plateau
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, BOARD_Y - 6, W, ROWS * CH + 8);
+    ctx.fillStyle = 'rgba(30,14,8,0.4)'; ctx.fillRect(0, BOARD_Y - 6, W, ROWS * CH + 8);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const p = cellCenter(r, c), ho = drag && drag.over && drag.over.r === r && drag.over.c === c;
-      rr(p.x - 31, p.y - 24, 62, 49, 14); ctx.fillStyle = ho ? '#ffe27a' : 'rgba(255,255,255,0.7)'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = ho ? '#ff9a2e' : '#ff9ac8'; ctx.stroke();
+      rr(p.x - 31, p.y - 24, 62, 49, 14); ctx.fillStyle = ho ? '#ffd84a' : 'rgba(247,233,200,0.8)'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = ho ? '#f0a30f' : '#2a1810'; ctx.stroke();
     }
     const hint = (!save.tut) ? mergePair() : null;
     if (hint) for (const h of hint) { const p = cellCenter(h[0], h[1]); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); rr(p.x - 33, p.y - 26, 66, 53, 15); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
@@ -373,10 +373,10 @@ const CL = (function () {
     if (drag && G.board[drag.r][drag.c]) drawDefender(G.board[drag.r][drag.c], drag.x, drag.y + 14, 14, 62);
     // HUD
     panel(-6, -10, W + 12, 70, { r: 18, flat: true });
-    icon('heart', 22, 22, 22); const fr = Math.max(0, G.wall / G.wallMax); bar(38, 15, 128, 14, fr, fr > 0.4 ? '#ff5b9f' : '#f0504f'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
+    icon('heart', 22, 22, 22); const fr = Math.max(0, G.wall / G.wallMax); bar(38, 15, 128, 14, fr, fr > 0.4 ? '#d93a26' : '#a82424'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
     dark(G.level ? G.level.name : 'Merge Rush', 38, 44, 12, 'left', 700);
-    pill(178, 10, 124, 26, '#fffbe6'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#e0890a', 'center', 800);
-    dark('Wave ' + G.wave + (G.level ? ' / ' + G.level.waves : '') , 240, 48, 12, 'center', 800, '#c42d75');
+    pill(178, 10, 124, 26, '#f7e9c8'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#9a5d06', 'center', 800);
+    dark('Wave ' + G.wave + (G.level ? ' / ' + G.level.waves : '') , 240, 48, 12, 'center', 800, '#8a2410');
     button(R.pause, '', null, true, 'purple'); ctx.fillStyle = '#fff'; rr(324, 16, 6, 18, 2); ctx.fill(); rr(334, 16, 6, 18, 2); ctx.fill();
     bonusChip(G);
     // boutons
@@ -430,7 +430,7 @@ const CL = (function () {
    ============================================================ */
 function drawChoose(G) {
   dim(0.55, W, H); text('Wave ' + G.wave + ' cleared!', W / 2, 62, 26, '#fff', 'center', 800); text('Pick a blessing', W / 2, 94, 15, '#ffe27a', 'center', 700);
-  G.choices.forEach((b, i) => { const r = cardRect(i); panel(r.x, r.y, r.w, r.h); dark(b.name, r.x + r.w / 2, r.y + 34, 22, 'center', 800, '#c42d75'); wrap(b.desc, r.x + r.w / 2, r.y + 70, r.w - 56, 14, 17, INK); });
+  G.choices.forEach((b, i) => { const r = cardRect(i); panel(r.x, r.y, r.w, r.h); dark(b.name, r.x + r.w / 2, r.y + 34, 22, 'center', 800, '#8a2410'); wrap(b.desc, r.x + r.w / 2, r.y + 70, r.w - 56, 14, 17, INK); });
   if (!G.rerolled) button(R.reroll, 'Show other blessings', null, true, 'green');
 }
 function chooseTap(p, G) {
@@ -441,10 +441,10 @@ function drawOver(G, merge) {
   const won = merge ? G.won : G.state === 'win'; dim(0.6, W, H); panel(24, 56, 312, 506);
   const lvl = G.level;
   if (won) { text('Victory!', W / 2, 98, 36, '#ffd84d', 'center', 800); starsRow(W / 2, 156, G.stars, 18, 50); dark((lvl ? lvl.name : '') + (G.tier ? ' - ' + DIFFS[G.tier].n : ''), W / 2, 204, 14, 'center', 700); }
-  else { icon('heart', W / 2, 102, 56); text(merge ? 'The wall fell!' : 'The gate fell!', W / 2, 160, 26, '#fff', 'center', 800); dark(lvl && lvl.waves ? 'Wave ' + G.wave + ' of ' + lvl.waves : 'Best wave: ' + G.wave, W / 2, 200, 17, 'center', 800, '#c42d75'); }
+  else { icon('heart', W / 2, 102, 56); text(merge ? 'The wall fell!' : 'The gate fell!', W / 2, 160, 26, '#fff', 'center', 800); dark(lvl && lvl.waves ? 'Wave ' + G.wave + ' of ' + lvl.waves : 'Best wave: ' + G.wave, W / 2, 200, 17, 'center', 800, '#8a2410'); }
   dark(G.kills + ' monsters defeated - ' + G.merges + ' merges', W / 2, 232, 12, 'center', 600);
   const gain = G._paid || 0;
-  panel(56, 252, 248, 86, { fill: '#fff3c9', edge: '#ffbf2e' });
+  panel(56, 252, 248, 86, { fill: '#f2d98f', edge: '#2a1810' });
   if (gain > 0 || !G._cleared) text('+' + gain + ' {gem} Gems', W / 2, 284, 26, '#fff', 'center', 800); else dark('Level already cleared', W / 2, 284, 16, 'center', 800);
   dark(G._doubled ? 'Doubled thanks to the ad!' : (gain === 0 && G._cleared ? 'No reward - try a harder tier!' : (save.vip ? 'Plush Pass +50% included' : 'Total: ' + Math.floor(save.gems) + ' Gems')), W / 2, 318, 11.5, 'center', 600);
   const nextOK = won && lvl && SL().find(l => l.id === lvl.id + 1);
@@ -483,12 +483,12 @@ let curGameWasMerge = false;
 function drawAd() {
   dim(0.75, W, H); panel(40, 220, 280, 190);
   if (ad.pending) { dark('Loading your ad...', W / 2, 300, 20, 'center', 800); return; }
-  dark('Ad playing...', W / 2, 262, 22, 'center', 800, '#c42d75'); dark('Your reward is coming up!', W / 2, 292, 14, 'center', 600);
-  bar(70, 322, 220, 18, 1 - ad.t / ad.max, '#6fe08f'); dark(Math.max(0, Math.ceil(ad.t)) + 's', W / 2, 366, 18, 'center', 800);
+  dark('Ad playing...', W / 2, 262, 22, 'center', 800, '#8a2410'); dark('Your reward is coming up!', W / 2, 292, 14, 'center', 600);
+  bar(70, 322, 220, 18, 1 - ad.t / ad.max, '#37a935'); dark(Math.max(0, Math.ceil(ad.t)) + 's', W / 2, 366, 18, 'center', 800);
 }
 function drawBanner() {
   if (!banner) return; const a = Math.min(1, banner.t * 2, 1); ctx.save(); ctx.globalAlpha = a;
-  panel(30, 90, 300, banner.sub ? 70 : 48, { r: 16 }); dark(banner.s, W / 2, banner.sub ? 112 : 114, 17, 'center', 800, '#c42d75'); if (banner.sub) wrap(banner.sub, W / 2, 138, 270, 12, 14, INK); ctx.restore();
+  panel(30, 90, 300, banner.sub ? 70 : 48, { r: 16 }); dark(banner.s, W / 2, banner.sub ? 112 : 114, 17, 'center', 800, '#8a2410'); if (banner.sub) wrap(banner.sub, W / 2, 138, 270, 12, 14, INK); ctx.restore();
 }
 function drawToasts(dt) {
   toasts.forEach((t, i) => { t.t -= dt; const a = Math.min(1, t.t * 2); ctx.save(); ctx.globalAlpha = a; const w = Math.max(160, UI.tw(t.s, 14) + 40); panel(W / 2 - w / 2, 560 - i * 44 - 36, w, 38, { r: 18, flat: true }); dark(t.s, W / 2, 560 - i * 44 - 17, 14, 'center', 800); ctx.restore(); });
@@ -499,15 +499,15 @@ function drawToasts(dt) {
    MENUS
    ============================================================ */
 function bgMenu(variant) {
-  const th = variant || 'meadow'; bgFor(th, null, 'menu:' + th);
+  const th = variant || 'meadow'; bgFor(th, null, 'menu:' + th); ctx.fillStyle = 'rgba(20,10,30,0.22)'; ctx.fillRect(0, 0, W, H);
   // petits bonhommes qui sautillent en bas
 }
 function drawLogo(cx, cy, s) {
   const im = A.ext('logo'); if (im) { const w = 300 * s, h = im.height * w / im.width; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
-  const word = 'Plushfort', cols = ['#ff5b9f', '#ff9a2e', '#ffbf2e', '#3fc766', '#3fa6f0', '#8f66f0', '#ff5b9f', '#ff9a2e', '#3fc766'];
+  const word = 'Plushfort', cols = ['#ffd84a', '#ffc02e', '#ffa82e', '#ff8f2e', '#ffa82e', '#ffc02e', '#ffd84a', '#ffc02e', '#ffa82e'];
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.font = '800 56px ' + UI.FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const ws = [...word].map(ch => ctx.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0); let x = -tot / 2;
-  [...word].forEach((ch, i) => { const y = Math.sin(now * 2.4 + i * 0.7) * 3; ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y + 3); ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(ch, x, y); ctx.fillStyle = cols[i % cols.length]; ctx.fillText(ch, x, y); x += ws[i]; });
+  [...word].forEach((ch, i) => { const y = Math.sin(now * 2.4 + i * 0.7) * 3; ctx.lineJoin = 'round'; ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y + 4); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y); ctx.lineWidth = 3; ctx.strokeStyle = '#8a2410'; ctx.strokeText(ch, x, y + 1); ctx.fillStyle = cols[i % cols.length]; ctx.fillText(ch, x, y); x += ws[i]; });
   ctx.restore();
 }
 function drawMenu() {
@@ -515,9 +515,9 @@ function drawMenu() {
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
   crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
-  drawLogo(W / 2, 150, 0.95); dark('Merge · Defend · Cuddle', W / 2, 206, 15, 'center', 800, '#c42d75');
+  drawLogo(W / 2, 150, 0.95); text('Merge · Defend · Conquer', W / 2, 206, 16, '#f7e9c8', 'center', 800);
   // gems
-  pill(190, 12, 160, 30, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1f8fd0', 'center', 800);
+  pill(190, 12, 160, 30, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1456a0', 'center', 800);
   button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
   button(R.quests, '', null, true, 'green'); icon('check', 74, 28, 26); if (M.questBadge(save, localDay())) { ctx.beginPath(); ctx.arc(90, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   button(R.ach, '', null, true, 'yellow'); icon('trophy', 120, 28, 28); if (M.achBadge(save)) { ctx.beginPath(); ctx.arc(136, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
@@ -528,9 +528,9 @@ function drawMenu() {
   button(R.inf, infOK ? 'Endless Fluff' : 'Endless Fluff - locked', infOK ? (save.bestTd ? 'Best wave ' + save.bestTd : 'How far can you go?') : 'Clear Adventure level 1', infOK, 'purple');
   // cadeau quotidien
   const d = M.dailyStatus(save, localDay());
-  panel(R.daily.x, R.daily.y, R.daily.w, R.daily.h, { r: 16, fill: d.can ? '#fff3c9' : '#f4eefa', edge: d.can ? '#ffbf2e' : '#cbb8e6' });
+  panel(R.daily.x, R.daily.y, R.daily.w, R.daily.h, { r: 16, fill: d.can ? '#f2d98f' : '#d9cdb4', edge: d.can ? '#ffbf2e' : '#cbb8e6' });
   icon('gift', 58, R.daily.y + 28, 34);
-  if (d.can) { dark('Daily gift - day ' + d.streak, 82, R.daily.y + 20, 14, 'left', 800, '#c42d75'); dark('Tap to claim +' + d.reward + ' Gems!', 82, R.daily.y + 40, 13, 'left', 700); const sc = 1 + Math.sin(now * 5) * 0.04; ctx.save(); ctx.translate(300, R.daily.y + 28); ctx.scale(sc, sc); icon('gem', 0, 0, 30); ctx.restore(); }
+  if (d.can) { dark('Daily gift - day ' + d.streak, 82, R.daily.y + 20, 14, 'left', 800, '#8a2410'); dark('Tap to claim +' + d.reward + ' Gems!', 82, R.daily.y + 40, 13, 'left', 700); const sc = 1 + Math.sin(now * 5) * 0.04; ctx.save(); ctx.translate(300, R.daily.y + 28); ctx.scale(sc, sc); icon('gem', 0, 0, 30); ctx.restore(); }
   else { dark('Daily gift claimed', 82, R.daily.y + 22, 14, 'left', 800); dark('Come back tomorrow! Streak: ' + save.daily.streak + '/7', 82, R.daily.y + 42, 12, 'left', 600); }
   button(R.ups, 'Upgrades', null, true, 'orange'); button(R.shop, 'Shop', null, true, 'yellow');
   button(R.wheel, 'Lucky Spin', null, true, 'pink'); const sp = M.spinStatus(save, localDay()); if (sp.free) { ctx.beginPath(); ctx.arc(330, 586, 7, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
@@ -539,7 +539,7 @@ function drawMenu() {
 }
 function drawOffer() {
   dim(0.7, W, H); panel(26, 130, 308, 400); icon('gift', W / 2, 180, 60); text('Starter Squad', W / 2, 236, 28, '#fff', 'center', 800);
-  dark('One-time welcome offer!', W / 2, 270, 14, 'center', 800, '#c42d75');
+  dark('One-time welcome offer!', W / 2, 270, 14, 'center', 800, '#8a2410');
   ['500 Gems', 'A level 2 champion at the start of every run', 'Extra cuddles'].slice(0, 2).forEach((l, i) => dark(l, W / 2, 308 + i * 30, 15, 'center', 700));
   const price = (window.MTPlatform && window.MTPlatform.price('starter')) || '$1.99';
   button(R.offerYes, 'Get it for ' + price, null, true, 'green'); button(R.offerNo, 'Maybe later', null, true, 'gray');
@@ -549,9 +549,9 @@ function tapOffer(p) {
 }
 function drawStory() {
   bgMenu(storyMode === 'merge' ? 'forest' : 'meadow'); panel(8, 8, 190, 40, { r: 16, flat: true }); text(storyMode === 'merge' ? 'Merge Rush' : 'Adventure', 103, 29, 20, '#fff', 'center', 800);
-  pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800);
   const list = SL();
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#ffc2d8'; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#2a1810'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#d9b985'; ctx.stroke(); ctx.restore();
   list.forEach((l, i) => {
     const n = nodePos(i), ok = unlocked(l.id), st = SP()[l.id] || 0, on = selLevel === i; const r = on ? 24 : 20;
     ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, TAU); ctx.fillStyle = !ok ? '#d9cfe0' : st ? '#8ee59a' : '#ffbf2e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = on ? '#ff3b6b' : INK; ctx.stroke();
@@ -561,59 +561,59 @@ function drawStory() {
   });
   const L = list[selLevel], ok = unlocked(L.id);
   panel(10, 392, 340, 184, { r: 18 });
-  dark(L.id + '. ' + L.name, W / 2, 414, 18, 'center', 800, '#c42d75'); wrap(L.story, W / 2, 440, 300, 12.5, 15, INK);
+  dark(L.id + '. ' + L.name, W / 2, 414, 18, 'center', 800, '#8a2410'); wrap(L.story, W / 2, 440, 300, 12.5, 15, INK);
   dark(L.waves ? L.waves + ' waves' : '', 22, 504, 11, 'left', 700);
   text('Difficulty', 22, 522, 11, INK, 'left', 800, null);
   DIFFS.forEach((d, i) => { const r = tierRect(i), okT = tierOK(L, i), on = selTier === i; button(r, TIERNAMES[i], null, okT, on ? 'pink' : 'blue', { press: on }); if (!okT) { ctx.globalAlpha = 0.9; icon('lock', r.x + 46, r.y + 6, 13); ctx.globalAlpha = 1; } });
   button(R.lvBack, 'Back', null, true, 'purple'); button(R.lvPlay, ok ? 'Play!' : 'Locked', null, ok, 'green');
 }
 function drawUps() {
-  bgMenu('autumn'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Upgrades', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  bgMenu('autumn'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Upgrades', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800);
   M.UPGRADES.forEach((u, i) => {
     const r = upRow(i), lvl = save.ups[u.id] || 0, maxed = lvl >= u.max, cost = M.upCost(u, lvl), can = !maxed && save.gems >= cost;
     panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); const ik = { wall: 'wall', purse: 'coin', dmg: 'paw', rate: 'bolt', disc: 'hat', luck: 'clover', champ: 'crown' }[u.id]; icon(ik, r.x + 30, r.y + 33, 38);
-    dark(u.name, r.x + 58, r.y + 19, 14.5, 'left', 800, '#c42d75'); dark(lvl ? u.desc(lvl) : u.desc(1) + ' / lvl', r.x + 58, r.y + 38, 11, 'left', 600);
-    for (let k = 0; k < u.max; k++) { ctx.beginPath(); ctx.arc(r.x + 62 + k * 11, r.y + 54, 3.6, 0, TAU); ctx.fillStyle = k < lvl ? '#ff5b9f' : '#e6dcef'; ctx.fill(); }
+    dark(u.name, r.x + 58, r.y + 19, 14.5, 'left', 800, '#8a2410'); dark(lvl ? u.desc(lvl) : u.desc(1) + ' / lvl', r.x + 58, r.y + 38, 11, 'left', 600);
+    for (let k = 0; k < u.max; k++) { ctx.beginPath(); ctx.arc(r.x + 62 + k * 11, r.y + 54, 3.6, 0, TAU); ctx.fillStyle = k < lvl ? '#e8336f' : '#bba98a'; ctx.fill(); }
     const b = upBuy(i); if (maxed) button(b, 'MAX', null, false, 'gray'); else button(b, '{gem} ' + cost, null, can, 'green');
   });
   button(R.back, 'Back', null, true, 'purple');
 }
 function drawShop() {
-  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Shop', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Shop', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800);
   const P = window.MTPlatform;
   M.PRODUCTS.forEach((pr, i) => {
     const r = prodRect(i), done = (pr.vip && save.vip) || (pr.once && save[pr.id]);
-    panel(r.x, r.y, r.w, r.h, { r: 16, fill: pr.vip ? '#fff3c9' : '#fff8fc', edge: pr.vip ? '#ffbf2e' : '#ff9ac8' });
+    panel(r.x, r.y, r.w, r.h, { r: 16, fill: pr.vip ? '#f2d98f' : '#f7e9c8', edge: '#2a1810' });
     icon({ starter: 'gift', gems_s: 'gem', gems_l: 'chest', vip: 'crown' }[pr.id], r.x + 34, r.y + 38, 44);
-    dark(pr.name, r.x + 66, r.y + 22, 16, 'left', 800, '#c42d75'); wrap(pr.desc, r.x + 66, r.y + 42, 176, 10.5, 12, INK, 'left');
+    dark(pr.name, r.x + 66, r.y + 22, 16, 'left', 800, '#8a2410'); wrap(pr.desc, r.x + 66, r.y + 42, 176, 10.5, 12, INK, 'left');
     const price = (P && P.price(pr.id)) || pr.price; button(prodBuy(i), done ? 'Owned' : price, null, !done, 'green');
   });
   // tirelire
   const pg = save.piggy, can = pg >= M.PIGGY_MIN, r = R.piggy; r.y = 74 + M.PRODUCTS.length * 82;
-  panel(16, r.y, 328, 76, { r: 16, fill: '#ffeef6' }); icon('piggy', 50, r.y + 38, 46);
-  dark('Piggy Bank', 82, r.y + 20, 16, 'left', 800, '#c42d75'); bar(82, r.y + 34, 160, 12, pg / M.PIGGY_CAP, '#ff7eb6'); dark(pg + ' / ' + M.PIGGY_CAP + ' Gems inside', 82, r.y + 58, 11, 'left', 700);
+  panel(16, r.y, 328, 76, { r: 16, fill: '#f2d6c0' }); icon('piggy', 50, r.y + 38, 46);
+  dark('Piggy Bank', 82, r.y + 20, 16, 'left', 800, '#8a2410'); bar(82, r.y + 34, 160, 12, pg / M.PIGGY_CAP, '#ff7eb6'); dark(pg + ' / ' + M.PIGGY_CAP + ' Gems inside', 82, r.y + 58, 11, 'left', 700);
   button({ x: 252, y: r.y + 18, w: 84, h: 42 }, can ? ((P && P.price('piggy')) || M.PIGGY_PRICE) : 'Min ' + M.PIGGY_MIN, null, can, 'green');
   button(R.restore, 'Restore purchases', null, true, 'blue'); button(R.back, 'Back', null, true, 'purple');
-  if (pay) { dim(0.7, W, H); panel(40, 250, 280, 190); dark(pay.name, W / 2, 290, 20, 'center', 800, '#c42d75'); dark('Simulated purchase (web version)', W / 2, 322, 12, 'center', 600); dark(pay.price, W / 2, 346, 17, 'center', 800); button(R.payOk, 'Buy', null, true, 'green'); button(R.payNo, 'Cancel', null, true, 'red'); }
+  if (pay) { dim(0.7, W, H); panel(40, 250, 280, 190); dark(pay.name, W / 2, 290, 20, 'center', 800, '#8a2410'); dark('Simulated purchase (web version)', W / 2, 322, 12, 'center', 600); dark(pay.price, W / 2, 346, 17, 'center', 800); button(R.payOk, 'Buy', null, true, 'green'); button(R.payNo, 'Cancel', null, true, 'red'); }
 }
 function drawSettings() {
   bgMenu('shroom'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Settings', 103, 29, 20, '#fff', 'center', 800);
   const rows = [['Sound effects', 'sfx', 'sound'], ['Music', 'mus', 'note'], ['Vibration', 'vib', 'vib']];
   rows.forEach(([l, k, ic], i) => { const r = setRow(i); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon(ic, r.x + 30, r.y + 26, 28); dark(l, r.x + 56, r.y + 26, 16, 'left', 800); const on = save.set[k]; button({ x: r.x + r.w - 76, y: r.y + 10, w: 64, h: 32 }, on ? 'ON' : 'OFF', null, on, on ? 'green' : 'gray'); });
   let r = setRow(3); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon('book', r.x + 30, r.y + 26, 28); dark('Replay the tutorial', r.x + 56, r.y + 26, 16, 'left', 800);
-  r = setRow(4); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true, fill: resetArm ? '#ffd6d6' : '#fff8fc' }); icon('trash', r.x + 30, r.y + 26, 28); dark(resetArm ? 'Tap again to ERASE everything' : 'Erase my save', r.x + 56, r.y + 26, 16, 'left', 800, resetArm ? '#c42424' : INK);
+  r = setRow(4); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true, fill: resetArm ? '#f0b4a8' : '#f7e9c8' }); icon('trash', r.x + 30, r.y + 26, 28); dark(resetArm ? 'Tap again to ERASE everything' : 'Erase my save', r.x + 56, r.y + 26, 16, 'left', 800, resetArm ? '#c42424' : INK);
   dark('Plushfort v0.1 - com.norbeo.plushfort', W / 2, 520, 11, 'center', 600); button(R.back, 'Back', null, true, 'purple');
 }
 function drawQuests() {
   bgMenu('forest'); panel(8, 8, 220, 40, { r: 16, flat: true }); text('Daily Missions', 118, 29, 20, '#fff', 'center', 800);
   const q = M.questsFor(save, localDay());
   q.list.forEach((it, i) => {
-    const c = qCard(i), ready = M.questReady(it); panel(c.x, c.y, c.w, c.h, { r: 16, flat: true, fill: it.c ? '#e9f9ec' : '#fff8fc' });
-    dark(M.questText(it), c.x + 14, c.y + 24, 14.5, 'left', 800); bar(c.x + 14, c.y + 44, 200, 14, Math.min(1, it.p / it.n), '#6fe08f'); dark(Math.min(it.p, it.n) + '/' + it.n, c.x + 14, c.y + 72, 11, 'left', 700);
+    const c = qCard(i), ready = M.questReady(it); panel(c.x, c.y, c.w, c.h, { r: 16, flat: true, fill: it.c ? '#d6ecc0' : '#f7e9c8' });
+    dark(M.questText(it), c.x + 14, c.y + 24, 14.5, 'left', 800); bar(c.x + 14, c.y + 44, 200, 14, Math.min(1, it.p / it.n), '#37a935'); dark(Math.min(it.p, it.n) + '/' + it.n, c.x + 14, c.y + 72, 11, 'left', 700);
     const b = qBtn(i); if (it.c) button(b, 'Done', null, false, 'gray'); else button(b, ready ? 'Claim' : '+' + Math.round(M.QREWARD * (save.vip ? 1.5 : 1)) + ' {gem}', null, ready, 'green');
   });
   const all = q.list.every(x => x.c);
-  panel(R.qBonus.x, R.qBonus.y - 4, R.qBonus.w, 52, { r: 14, flat: true, fill: '#fff3c9', edge: '#ffbf2e' });
+  panel(R.qBonus.x, R.qBonus.y - 4, R.qBonus.w, 52, { r: 14, flat: true, fill: '#f2d98f', edge: '#2a1810' });
   if (all && !q.bonus) button(R.qBonus, 'Claim the bonus +' + Math.round(M.QBONUS * (save.vip ? 1.5 : 1)) + ' {gem}', null, true, 'yellow'); else dark(q.bonus ? 'Bonus claimed!' : 'Finish all 3 for a bonus +' + M.QBONUS + ' Gems', W / 2, R.qBonus.y + 22, 13.5, 'center', 800);
   if (q.bonus && !q.dbl) button(R.qDbl, 'Watch an ad: double today\'s gems', null, true, 'green');
   else if (q.dbl) dark('Doubled! Nice!', W / 2, R.qDbl.y + 24, 14, 'center', 800);
@@ -622,25 +622,25 @@ function drawQuests() {
 function drawAch() {
   bgMenu('beach'); panel(8, 8, 220, 40, { r: 16, flat: true }); text('Achievements', 118, 29, 20, '#fff', 'center', 800);
   M.ACHS.forEach((a, i) => {
-    const c = aCard(i), done = save.ach[a.id], rdy = M.achReady(save, a); panel(c.x, c.y, c.w, c.h, { r: 14, flat: true, fill: done ? '#e9f9ec' : '#fff8fc' });
-    icon('trophy', c.x + 26, c.y + 28, 30); dark(a.name, c.x + 50, c.y + 17, 13.5, 'left', 800, '#c42d75'); dark(a.desc, c.x + 50, c.y + 32, 10.5, 'left', 600); bar(c.x + 50, c.y + 40, 150, 9, M.achVal(save, a) / a.goal, '#6fe08f');
+    const c = aCard(i), done = save.ach[a.id], rdy = M.achReady(save, a); panel(c.x, c.y, c.w, c.h, { r: 14, flat: true, fill: done ? '#d6ecc0' : '#f7e9c8' });
+    icon('trophy', c.x + 26, c.y + 28, 30); dark(a.name, c.x + 50, c.y + 17, 13.5, 'left', 800, '#8a2410'); dark(a.desc, c.x + 50, c.y + 32, 10.5, 'left', 600); bar(c.x + 50, c.y + 40, 150, 9, M.achVal(save, a) / a.goal, '#37a935');
     const b = aBtn(i); if (done) button(b, 'Done', null, false, 'gray'); else button(b, rdy ? 'Claim' : '+' + a.reward + ' {gem}', null, rdy, 'green');
   });
   button(R.back, 'Back', null, true, 'purple');
 }
 function drawSpin() {
-  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Lucky Spin', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Lucky Spin', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800);
   const cx = W / 2, cy = 250, rad = 128, N = M.WHEEL.length;
   let rot = 0; if (spinAnim) { const k = Math.min(1, spinAnim.t / spinAnim.dur), ease = 1 - Math.pow(1 - k, 3); const target = -(spinAnim.idx + 0.5) * TAU / N - Math.PI / 2 + TAU * 5; rot = target * ease; }
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-  const cols = ['#ff9ac8', '#ffe27a', '#8fd8ff', '#8ee59a', '#c9a8ff', '#ffc08a', '#ff9ac8', '#ffd84d'];
+  const cols = ['#e8336f', '#f0a30f', '#2b7fe0', '#37a935', '#7a4ce0', '#e8741a', '#d93a26', '#ffd84a'];
   for (let i = 0; i < N; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, i * TAU / N, (i + 1) * TAU / N); ctx.closePath(); ctx.fillStyle = cols[i]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     ctx.save(); ctx.rotate((i + 0.5) * TAU / N); text(String(M.WHEEL[i].g), rad * 0.66, 0, M.WHEEL[i].g >= 100 ? 21 : 18, '#fff', 'center', 800); icon('gem', rad * 0.88, 0, 15); ctx.restore(); }
   ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); icon('paw', 0, 0, 26); ctx.restore();
   poly(); function poly() { ctx.beginPath(); ctx.moveTo(cx - 14, cy - rad - 22); ctx.lineTo(cx + 14, cy - rad - 22); ctx.lineTo(cx, cy - rad + 8); ctx.closePath(); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); }
   const st = M.spinStatus(save, localDay()), busy = !!spinAnim && !spinAnim.done;
   if (spinAnim && spinAnim.done) text('+' + spinAnim.reward + ' {gem}', cx, 420, 30, '#ffd84d', 'center', 800);
-  else if (!busy) dark(st.free ? 'Your free spin is ready!' : st.adLeft > 0 ? 'Watch an ad for another spin (' + st.adLeft + ' left today)' : 'Come back tomorrow for a free spin!', cx, 430, 14, 'center', 800);
+  else if (!busy) dark(st.free ? 'Your free spin is ready!' : st.adLeft > 0 ? 'Watch an ad for another spin (' + st.adLeft + ' left today)' : 'Come back tomorrow for a free spin!', cx, 430, 14, 'center', 800, '#f7e9c8');
   button(R.spin, st.free ? 'Free Spin!' : 'Free spin used', null, st.free && !busy, 'pink'); button(R.spinAd, 'Spin with an ad', st.adLeft > 0 ? st.adLeft + ' left today' : 'No more today', !st.free && st.adLeft > 0 && !busy, 'green');
   button(R.back, 'Back', null, true, 'purple');
 }
@@ -661,10 +661,10 @@ function buyProduct(pr) {
    ============================================================ */
 function drawLoading() {
   bgMenu('meadow'); drawLogo(W / 2, 250, 1); const k = Math.min(1, loadT / 1.2);
-  bar(80, 330, 200, 16, k, '#ff5b9f'); dark('Fluffing the cushions...', W / 2, 366, 14, 'center', 700);
+  bar(80, 330, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, 366, 14, 'center', 700);
 }
 let loadT = 0, fontsDone = false;
-try { Promise.all(['500', '700', '800'].map(w => document.fonts.load(w + ' 20px "Baloo 2"'))).catch(() => {}).then(() => { fontsDone = true; }); } catch (e) { fontsDone = true; }
+try { Promise.all(['400'].map(w => document.fonts.load(w + ' 20px "Lilita One"'))).catch(() => {}).then(() => { fontsDone = true; }); } catch (e) { fontsDone = true; }
 function drawParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t >= p.life) { parts.splice(i, 1); continue; } p.vy += 200 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life; ctx.globalAlpha = a; if (p.s) A.sparkle(ctx, p.x, p.y, p.r * 1.8, p.c); else { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
 }
