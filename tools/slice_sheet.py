@@ -11,6 +11,6 @@ comps = sorted([i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 0.01 * m.siz
 if len(comps) != len(a.names): sys.exit(f'attendu {len(a.names)} sujets, trouvé {len(comps)}')
 import os; os.makedirs(a.out, exist_ok=True)
 for i, nm in zip(comps, a.names):
-    x, y, w, h = st[i, :4]; crop = im.crop((x, y, x + w, y + h)); s = a.size - 8; r = min(s / w, s / h)
+    x, y, w, h = st[i, :4]; own = Image.fromarray(((lab[y:y+h, x:x+w] == i) * 255).astype(np.uint8)); crop = im.crop((x, y, x + w, y + h)); ca = np.array(crop); ca[..., 3] = np.minimum(ca[..., 3], np.array(own)); crop = Image.fromarray(ca, 'RGBA'); s = a.size - 8; r = min(s / w, s / h)
     crop = crop.resize((max(1, round(w * r)), max(1, round(h * r))), Image.LANCZOS); can = Image.new('RGBA', (a.size, a.size), (0, 0, 0, 0))
     can.paste(crop, ((a.size - crop.width) // 2, a.size - 4 - crop.height), crop); can.save(os.path.join(a.out, nm + '.png')); print(nm)
