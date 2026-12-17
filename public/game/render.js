@@ -634,9 +634,10 @@ function drawSpin() {
   let rot = 0; if (spinAnim) { const k = Math.min(1, spinAnim.t / spinAnim.dur), ease = 1 - Math.pow(1 - k, 3); const target = -(spinAnim.idx + 0.5) * TAU / N - Math.PI / 2 + TAU * 5; rot = target * ease; }
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
   const cols = ['#e8336f', '#f0a30f', '#2b7fe0', '#37a935', '#7a4ce0', '#e8741a', '#d93a26', '#ffd84a'];
-  for (let i = 0; i < N; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, i * TAU / N, (i + 1) * TAU / N); ctx.closePath(); ctx.fillStyle = cols[i]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  const wimg = A.ext('wheel'); if (wimg) { const d = rad * 2 + 22; ctx.drawImage(wimg, -d / 2, -d / 2, d, d); }
+  for (let i = 0; i < N; i++) { if (!wimg) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, i * TAU / N, (i + 1) * TAU / N); ctx.closePath(); ctx.fillStyle = cols[i]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
     ctx.save(); ctx.rotate((i + 0.5) * TAU / N); text(String(M.WHEEL[i].g), rad * 0.66, 0, M.WHEEL[i].g >= 100 ? 21 : 18, '#fff', 'center', 800); icon('gem', rad * 0.88, 0, 15); ctx.restore(); }
-  ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); icon('paw', 0, 0, 26); ctx.restore();
+  if (!wimg) { ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); } icon('paw', 0, 0, 26); ctx.restore();
   poly(); function poly() { ctx.beginPath(); ctx.moveTo(cx - 14, cy - rad - 22); ctx.lineTo(cx + 14, cy - rad - 22); ctx.lineTo(cx, cy - rad + 8); ctx.closePath(); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); }
   const st = M.spinStatus(save, localDay()), busy = !!spinAnim && !spinAnim.done;
   if (spinAnim && spinAnim.done) text('+' + spinAnim.reward + ' {gem}', cx, 420, 30, '#ffd84d', 'center', 800);
