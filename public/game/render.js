@@ -1,0 +1,847 @@
+'use strict';
+/* ============================================================
+   PLUSHFORT — rendu canvas + scènes + entrées tactiles
+   Tout est dessiné en coordonnées logiques 360 x 640 (portrait).
+   ============================================================ */
+(function () {
+const { TCFG, TDGame, LEVELS, INFINITE, buildMap, MAPDEFS, BONUSES } = window.TD;
+const MTc = window.MT, PF = window.PF, M = window.MTMeta, A = window.PFArt;
+const AUDIO = window.MTAudio || { unlock() {}, play() {}, event() {}, setSfx() {}, setMusic() {} };
+const W = 360, H = 640, TAU = Math.PI * 2;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const UI = window.PFUI.make(ctx), { text, dark, icon, panel, button, bar, wrap, inRect, dim, rr, stars: starsRow, pill } = UI;
+const INK = UI.INK;
+let scale = 1, dpr = 1;
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+}
+addEventListener('resize', resize); resize();
+const t0 = performance.now(); let now = 0;
+A.init();
+
+/* ---------- Sauvegarde, analytics, outils ---------- */
+const KEY = 'plushfort_save1';
+function loadRaw() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
+let save = M.sanitize(loadRaw());
+function buzz(ms) { try { save.set.vib && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+function track(name, props) { (window.__pfEvents = window.__pfEvents || []).push({ t: Date.now(), name, props: props || {} }); }
+function localDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const tr = s => (window.PFI18N && window.PFI18N.t) ? window.PFI18N.t(s) : s;
+
+/* ---------- Données de jeu ---------- */
+const MLEVELS = [
+  { id: 1, name: 'First Hop', waves: 5, reward: 24, story: 'The first Gloops bounce in. Merge your friends and guard the wall!' },
+  { id: 2, name: 'Nibbler Rush', waves: 7, reward: 30, story: 'Tiny Nibblers come in squeaky packs. Every merge counts.' },
+  { id: 3, name: 'Moonlit Boo', waves: 9, reward: 38, story: 'Boos float through the lanes. Keep a Mage or two in reserve.' },
+  { id: 4, name: 'Dragon Nap', waves: 11, boss: true, reward: 48, story: 'The Gumdrop Dragon sneezes sparkles. Bring it down before it reaches the wall!' },
+  { id: 5, name: 'Grumpkin Parade', waves: 13, reward: 56, story: 'Grumpkins roll in by the dozen. Do not leave a lane undefended.' },
+  { id: 6, name: 'Foggy Fields', waves: 15, reward: 66, story: 'A thick fog hides the horde. Merge fast, your heroes must rank up!' },
+  { id: 7, name: 'Sprinkle Storm', waves: 18, reward: 78, story: 'Sprinkles fall from the sky. The last wall will not hold forever.' },
+  { id: 8, name: 'General Grumble', waves: 22, boss: true, reward: 120, story: 'General Grumble leads the big charge. Hold until sunrise!' },
+  { id: 9, name: 'Strawberry Moon', waves: 25, reward: 140, story: 'The sky turns pink and the horde never stops. Merge without rest.' },
+  { id: 10, name: 'King Cavity', waves: 30, boss: true, bossKind: 'king', reward: 240, story: 'King Cavity himself marches on your wall. This is the final battle!' },
+];
+const DIFFS = [
+  { n: 'Normal', hp: 1, rw: 1 }, { n: 'Hard', hp: 1.6, rw: 1.5 }, { n: 'Nightmare', hp: 2.5, rw: 2.2 }, { n: 'Hell', hp: 4, rw: 3.2 }, { n: 'Apocalypse', hp: 6, rw: 4.5 },
+];
+const TIERNAMES = ['Normal', '+60%', '+150%', '+300%', '+500%'];
+let storyMode = 'td', paused = false, selTier = 0, bonView = false, selLevel = 0;
+const SL = () => storyMode === 'merge' ? MLEVELS : LEVELS;
+const SP = () => storyMode === 'merge' ? save.mprog : save.prog;
+const unlocked = id => id === 1 || (SP()[id - 1] || 0) > 0;
+const dtKey = L => (storyMode === 'merge' ? 'm' : 't') + L.id;
+const dtOf = L => Math.max(save.dt[dtKey(L)] || 0, (SP()[L.id] || 0) > 0 ? 1 : 0);
+const tierOK = (L, t) => t === 0 ? unlocked(L.id) : ((SP()[L.id] || 0) > 0 && dtOf(L) >= t);
+
+const mapCache = {};
+function mapFor(i) { return mapCache[i] || (mapCache[i] = buildMap(MAPDEFS[i].path, { roadHalf: 19, slots: 14 })); }
+
+/* ---------- Rectangles d'interface ---------- */
+const BTN = { summon: { x: 10, y: 576, w: 160, h: 54 }, spell: { x: 176, y: 576, w: 56, h: 54 }, ad: { x: 238, y: 576, w: 62, h: 54 }, speed: { x: 306, y: 576, w: 44, h: 54 } };
+const R = {
+  pause: { x: 312, y: 6, w: 40, h: 38 }, bon: { x: 312, y: 50, w: 40, h: 26 },
+  gear: { x: 8, y: 8, w: 40, h: 40 }, quests: { x: 54, y: 8, w: 40, h: 40 }, ach: { x: 100, y: 8, w: 40, h: 40 },
+  adv: { x: 40, y: 312, w: 280, h: 58 }, rush: { x: 40, y: 380, w: 280, h: 50 }, inf: { x: 40, y: 438, w: 280, h: 42 },
+  ups: { x: 20, y: 580, w: 100, h: 48 }, shop: { x: 130, y: 580, w: 100, h: 48 }, wheel: { x: 240, y: 580, w: 100, h: 48 },
+  daily: { x: 30, y: 492, w: 300, h: 56 }, back: { x: 100, y: 588, w: 160, h: 44 },
+  lvBack: { x: 16, y: 584, w: 130, h: 46 }, lvPlay: { x: 156, y: 584, w: 188, h: 46 },
+  payOk: { x: 56, y: 372, w: 118, h: 46 }, payNo: { x: 186, y: 372, w: 118, h: 46 },
+  restore: { x: 100, y: 580, w: 160, h: 36 },
+  revive: { x: 40, y: 392, w: 280, h: 52 }, dbl: { x: 40, y: 450, w: 280, h: 48 }, next: { x: 40, y: 392, w: 280, h: 52 },
+  retry: { x: 40, y: 506, w: 134, h: 48 }, home: { x: 186, y: 506, w: 134, h: 48 },
+  reroll: { x: 50, y: 548, w: 260, h: 48 },
+  offerYes: { x: 40, y: 412, w: 280, h: 52 }, offerNo: { x: 110, y: 472, w: 140, h: 34 },
+  qBonus: { x: 30, y: 400, w: 300, h: 46 }, qDbl: { x: 30, y: 454, w: 300, h: 48 },
+  spin: { x: 40, y: 462, w: 280, h: 52 }, spinAd: { x: 40, y: 520, w: 280, h: 48 },
+  piggy: { x: 20, y: 520, w: 320, h: 50 },
+};
+const PM = { cont: { x: 70, y: 200, w: 220, h: 46 }, sfx: { x: 66, y: 262, w: 70, h: 52 }, mus: { x: 145, y: 262, w: 70, h: 52 }, vib: { x: 224, y: 262, w: 70, h: 52 }, redo: { x: 70, y: 332, w: 220, h: 46 }, quit: { x: 70, y: 390, w: 220, h: 46 } };
+const upRow = i => ({ x: 12, y: 78 + i * 71, w: 336, h: 66 });
+const upBuy = i => ({ x: 252, y: 78 + i * 71 + 16, w: 88, h: 36 });
+const prodRect = i => ({ x: 16, y: 74 + i * 82, w: 328, h: 76 });
+const prodBuy = i => ({ x: 252, y: 74 + i * 82 + 18, w: 84, h: 42 });
+const cardRect = i => ({ x: 20, y: 124 + i * 132, w: 320, h: 120 });
+const setRow = i => ({ x: 24, y: 104 + i * 62, w: 312, h: 52 });
+const nodePos = i => { const row = Math.floor(i / 2), a = i % 2, col = row % 2 === 0 ? a : 1 - a; return { x: col ? 250 : 110, y: 108 + row * 56 }; };
+const tierRect = i => ({ x: 22 + i * 63, y: 536, w: 58, h: 28 });
+const qCard = i => ({ x: 20, y: 78 + i * 96, w: 320, h: 88 });
+const qBtn = i => ({ x: 244, y: 78 + i * 96 + 24, w: 84, h: 40 });
+const aCard = i => ({ x: 16, y: 74 + i * 62, w: 328, h: 56 });
+const aBtn = i => ({ x: 262, y: 74 + i * 62 + 9, w: 74, h: 38 });
+
+/* ---------- État ---------- */
+let game = new TDGame({ map: mapFor(0) });
+let scene = 'loading';        // loading | menu | story | game | classic | ups | shop | settings | quests | ach | spin
+let speed = 1, drag = null, ad = null, pay = null, settled = false, sel = null, banner = null, resetArm = false;
+let offerPending = false, offer = false, shake = 0, spinAnim = null;
+const toasts = [], parts = [];
+function toast(s) { toasts.push({ s: tr(s), t: 2.4 }); if (toasts.length > 2) toasts.shift(); }
+function noteRare(list, TY) {
+  for (const u of list) { if (!u) continue; const T = TY[u.type]; if (T && T.rare && !save.seen[u.type]) { save.seen[u.type] = 1; persist(); if (scene === 'game' || scene === 'classic') banner = { s: T.name, sub: 'Rare defender discovered!', t: 3 }; else toast('Rare defender: ' + T.name + '!'); buzz(30); break; } }
+}
+function burst(x, y, n, cols, spd, life, size) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = (0.4 + Math.random()) * (spd || 90); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, life: (life || 0.6) * (0.7 + Math.random() * 0.6), c: cols[(Math.random() * cols.length) | 0], r: (size || 3) * (0.6 + Math.random() * 0.8), s: Math.random() < 0.4 }); }
+}
+
+/* ---------- Démarrage des parties ---------- */
+function startAny() { paused = false; settled = false; drag = null; ad = null; sel = null; banner = null; speed = 1; bonView = false; }
+function newGame(level) {
+  if (A.loading() && scene === 'loading') return;
+  startAny();
+  const L = level || INFINITE; if (L.infinite) selTier = 0;
+  const mi = L.infinite ? Math.floor(Math.random() * MAPDEFS.length) : Math.min(MAPDEFS.length - 1, L.id - 1);
+  game = new TDGame({ level: L, map: mapFor(mi) }); game.mapIdx = mi;
+  game.spdMul = Math.max(0.45, Math.min(1.05, game.map.total / 1600)); M.applyMeta(game, save); game.tier = selTier; game.hpMul = DIFFS[selTier].hp;
+  scene = 'game'; track('run_start', { level: L.id, runs: save.runs, vip: save.vip });
+}
+function afterRun(G, won) {
+  const d = G._qd = G._qd || { merges: 0, kills: 0, summons: 0 };
+  const add = { merges: (G.merges || 0) - d.merges, kills: (G.kills || 0) - d.kills, summons: (G.summons || 0) - d.summons };
+  d.merges = G.merges || 0; d.kills = G.kills || 0; d.summons = G.summons || 0;
+  M.questProgress(save, localDay(), add, G.wave || 0, !G._qRun); G._qRun = true;
+  M.statsAdd(save, add.merges, add.kills);
+  M.piggyAdd(save, add.kills / 25 + (G.wave || 0) * 0.7);          // la tirelire se remplit à chaque partie
+  if (window.MTPlatform && window.MTPlatform.scheduleReminder) window.MTPlatform.scheduleReminder();
+  if (won && !save.starter && !save.seen.offer) offerPending = true;
+}
+function settle() {      // crédite les Gems de la partie
+  let total, G;
+  if (scene === 'classic') {
+    G = CL.game;
+    if (G.level) {
+      const L = G.level, old = save.mprog[L.id] || 0, t = G.tier || 0, k = 'm' + L.id, dk = save.dt[k] || 0, cleared = t === 0 ? old > 0 : dk > t;
+      if (G._cleared === undefined) G._cleared = cleared;
+      if (G.won) {
+        if (t === 0) { total = G._cleared ? 10 * Math.max(0, G.stars - old) : L.reward + 10 * G.stars; save.mprog[L.id] = Math.max(old, G.stars); save.dt[k] = Math.max(dk, 1); }
+        else { total = G._cleared ? 0 : Math.round(L.reward * DIFFS[t].rw) + 10 * G.stars; save.dt[k] = Math.max(dk, t + 1); }
+      } else total = G._cleared ? 0 : Math.floor(G.wave * 1.2 + G.kills / 40);
+    } else { total = M.gemsFor(G, save); save.best = Math.max(save.best, G.wave); }
+  } else {
+    G = game; const L = G.level;
+    if (L.infinite) { total = M.gemsFor(G, save); save.best = Math.max(save.best, G.wave); save.bestTd = Math.max(save.bestTd, G.wave); }
+    else {
+      const old = save.prog[L.id] || 0, t = G.tier || 0, k = 't' + L.id, dk = save.dt[k] || 0, cleared = t === 0 ? old > 0 : dk > t;
+      if (G._cleared === undefined) G._cleared = cleared;
+      if (G.state === 'win') {
+        if (t === 0) { total = G._cleared ? 10 * Math.max(0, G.stars - old) : L.reward + 10 * G.stars; save.prog[L.id] = Math.max(old, G.stars); save.dt[k] = Math.max(dk, 1); }
+        else { total = G._cleared ? 0 : Math.round(L.reward * DIFFS[t].rw) + 10 * G.stars; save.dt[k] = Math.max(dk, t + 1); }
+        save.infOpen = true;
+      } else total = G._cleared ? 0 : Math.floor(G.wave * 1.5 + G.kills / 30);
+    }
+  }
+  if (save.vip) total = Math.round(total * 1.5);
+  const add = total - (G._paid || 0);
+  if (add > 0) { save.gems += add; G._paid = total; }
+  if (!G._counted) { G._counted = true; save.runs++; }
+  afterRun(G, scene === 'classic' ? !!G.won : G.state === 'win'); persist();
+  track('run_end', { mode: scene, level: G.level ? G.level.id : 0, wave: G.wave, kills: G.kills, merges: G.merges, gems: G._paid });
+}
+
+/* ---------- Pubs récompensées ---------- */
+function startAd(kind) {
+  track('ad_start', { kind });
+  const P = window.MTPlatform;
+  if (P && P.isNative) {
+    if (save.vip && kind !== 'spin') { grantAd(kind); return; }
+    ad = { kind, t: 0, pending: true };
+    P.showRewarded().then(ok => { ad = null; if (ok) grantAd(kind); else toast('Ad unavailable, try again later'); }).catch(() => { ad = null; toast('Ad unavailable, try again later'); });
+    return;
+  }
+  ad = { kind, t: save.vip ? 0.4 : 3, max: save.vip ? 0.4 : 3 };       // version web : pub simulée
+}
+function curG() { return scene === 'classic' ? CL.game : game; }
+function grantAd(k) {
+  track('ad_reward', { kind: k });
+  const G = curG();
+  if (k === 'champion') G.adReward();
+  else if (k === 'revive') { if (G.revive()) settled = false; }
+  else if (k === 'reroll') G.reroll();
+  else if (k === 'questx2') { const r = M.questDouble(save, localDay()); if (r) { persist(); toast('+' + r + ' {gem} Gems!'); } }
+  else if (k === 'double') { if (!G._doubled) { G._doubled = true; save.gems += G._paid; G._paid *= 2; persist(); } }
+  else if (k === 'spin') doSpin(false);
+  buzz(20);
+}
+function finishAd() { const k = ad.kind; ad = null; grantAd(k); }
+
+/* ---------- Roue de la chance ---------- */
+function doSpin(free) {
+  if (spinAnim) return;
+  const st = M.spinStatus(save, localDay()); if (!free && st.adLeft <= 0) return;
+  const idx = M.spinPick(Math.random);
+  spinAnim = { t: 0, dur: 3.2, idx, from: (spinAnim ? 0 : 0), done: false };
+  AUDIO.play('spin');
+}
+function spinFinish() {
+  const r = M.spinApply(save, localDay(), spinAnim.idx); persist(); spinAnim.done = true; spinAnim.reward = r; AUDIO.play('win'); buzz(30);
+  burst(W / 2, 250, 36, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 150, 1, 4); track('spin', { reward: r });
+}
+
+/* ============================================================
+   DESSIN DES SCÈNES DE JEU
+   ============================================================ */
+function bgFor(theme, map, key) { const b = A.background(theme, map, key); ctx.drawImage(b.img, 0, 0, W, H); }
+function sprite(im, cx, cy, h, flash) {
+  const w = im.width * h / im.height;
+  if (flash) { ctx.save(); ctx.filter = 'brightness(1.8) saturate(0.6)'; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore(); } else ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+}
+function shadow(x, y, rx) { ctx.globalAlpha = 0.2; ctx.fillStyle = '#5a2d6a'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.32, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+const RANKC = ['', '#ffffff', '#cfe9ff', '#ffe27a', '#ff9ad0'];
+/* défenseur : cx,cy = centre des pieds ; sz = taille du sprite */
+function drawDefender(u, cx, cy, lift, sz) {
+  const T = PF.DEF[u.type], rank = PF.rankOf(u.lvl), t = now, id = u.id || 0;
+  const bob = Math.sin(t * 3.2 + id) * 1.6, k = u.kick > 0 ? 1 + u.kick * 0.9 : 1;
+  sz = (sz || 58) * (1 + (rank - 1) * 0.04);
+  shadow(cx, cy + 3, sz * 0.32);
+  const im = A.defender(u.type, u.lvl);
+  ctx.save(); ctx.translate(cx, cy - lift - sz * 0.42 + bob); ctx.scale(1 / Math.sqrt(k), k);
+  sprite(im, 0, 0, sz); ctx.restore();
+  const bx = cx + sz * 0.3, by = cy - 6;                                       // pastille de niveau
+  ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, TAU); ctx.fillStyle = T.color; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
+  text(String(u.lvl), bx, by + 0.5, 11.5, '#fff', 'center', 800);
+  if (u.lvl >= 8) text('MAX', cx, cy - sz - 4, 9, '#ffe27a', 'center', 800);
+}
+function mergePairTD() {
+  const us = game.units; for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) if (game.canMerge(us[i], us[j])) return [i, j]; return null;
+}
+
+/* --------- Mode Aventure --------- */
+function drawTDScene() {
+  const m = game.map, th = (game.level && game.level.theme) || MAPDEFS[game.mapIdx || 0].id;
+  bgFor(th, m, th + ':' + (game.mapIdx || 0));
+  A.drawRoad(ctx, m, th);
+  // portail d'entrée + porte
+  const s0 = (() => { let d0 = 0; for (; d0 < m.total; d0 += 6) { const q = m.at(d0); if (q.x > 14 && q.x < W - 14 && q.y > 68 && q.y < H - 60) break; } return m.at(d0); })();
+  const pl = 0.5 + 0.5 * Math.sin(now * 4);
+  ctx.save(); ctx.translate(s0.x, s0.y); const gr = ctx.createRadialGradient(0, 0, 3, 0, 0, 26 + pl * 5); gr.addColorStop(0, 'rgba(255,90,140,0.75)'); gr.addColorStop(1, 'rgba(255,90,140,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 26 + pl * 5, 0, TAU); ctx.fill(); ctx.restore();
+  const gimg = A.ext('gate'); const e = m.end;
+  if (gimg) sprite(gimg, e[0], e[1] - 12, 70);
+  else { const gx = e[0], gy = e[1]; ctx.save(); ctx.translate(gx, gy); rr(-24, -34, 48, 40, 8); ctx.fillStyle = '#ffc2d8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); for (const x of [-24, -8, 8]) { rr(x, -44, 16, 14, 4); ctx.fillStyle = '#ffc2d8'; ctx.fill(); ctx.stroke(); } rr(-9, -18, 18, 24, 9); ctx.fillStyle = '#a07cf0'; ctx.fill(); ctx.stroke(); icon('heart', 0, -30, 14); ctx.restore(); }
+  // emplacements
+  const hint = (!save.tut && game.level.id === 1) ? mergePairTD() : null;
+  game.map.slots.forEach((s, i) => {
+    const free = !game.units[i], hot = drag && drag.over === i;
+    ctx.save(); ctx.translate(s.x, s.y);
+    ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffe27a' : (free ? 'rgba(255,255,255,0.65)' : 'rgba(255,200,225,0.85)'); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = hot ? '#ff9a2e' : '#ff7eb6'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]);
+    if (hint && (hint[0] === i || hint[1] === i)) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); ctx.beginPath(); ctx.ellipse(0, 2, 29, 25, 0, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.restore();
+  });
+  // portée de l'unité touchée
+  const rs = drag ? drag.i : (sel ? sel.i : -1);
+  if (rs >= 0 && game.units[rs]) { const s = game.map.slots[rs]; ctx.beginPath(); ctx.arc(s.x, s.y, game.rangeOf(game.units[rs]), 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fill(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]); }
+  // ennemis et unités triés par y
+  const items = [];
+  game.units.forEach((u, i) => { if (u && !(drag && drag.i === i)) items.push({ y: game.map.slots[i].y, f: () => drawDefender(u, game.map.slots[i].x, game.map.slots[i].y + 10, 0) }); });
+  for (const en of game.enemies) { if (en.d < 4 && !en.fly) continue; const p = game.pos(en); items.push({ y: p.y, f: () => drawMon(en, p) }); }
+  items.sort((a, b) => a.y - b.y).forEach(it => it.f());
+  drawFxTD();
+  if (drag && game.units[drag.i]) drawDefender(game.units[drag.i], drag.x, drag.y + 14, 14, 66);
+  // flèche d'aide
+  if (hint && !drag) { const a = game.map.slots[hint[0]], b = game.map.slots[hint[1]], k = (now * 0.9) % 1; ctx.font = '26px sans-serif'; icon('paw', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 20, 22); }
+}
+function drawMon(en, p) {
+  const K = TCFG.KINDS[en.kind], t = en.t || 0, sz = K.size * 1.18;
+  const hop = K.fly ? Math.sin(t * 5) * 4 - 10 : Math.abs(Math.sin(t * 6 + en.id)) * 5, tilt = Math.sin(t * 6 + en.id) * 0.07;
+  shadow(p.x, p.y + sz * 0.22, sz * 0.3);
+  ctx.save(); ctx.translate(p.x, p.y - sz * 0.35 - hop); ctx.rotate(tilt);
+  const frozen = en.freeze > 0, chill = en.chill > 0;
+  if (en.burn > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff7a2e'; ctx.beginPath(); ctx.arc(0, 0, sz * 0.5, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  sprite(A.monster(en.kind), 0, 0, sz * (en.big > 1 ? 1.15 : 1), en.flash > 0);
+  if (chill || frozen) { ctx.globalAlpha = frozen ? 0.5 : 0.28; ctx.fillStyle = '#9fe4ff'; ctx.beginPath(); ctx.ellipse(0, 4, sz * 0.4, sz * 0.42, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#ff5b9f' : '#6fe08f'); }
+}
+function drawFxTD() {
+  for (const f of game.fx) {
+    const k = Math.max(0, f.t / f.life);
+    if (f.k === 'shot') {
+      const s = game.map.slots[f.slot]; if (!s) continue; const T = PF.DEF[f.type]; const x = s.x + (f.tx - s.x) * Math.min(1, k * 2.2), y = s.y - 14 + (f.ty - 14 - s.y + 14) * Math.min(1, k * 2.2);
+      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.strokeStyle = T.color; ctx.lineWidth = 3 + f.lvl * 0.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x + (x - s.x) * 0.6, s.y - 14 + (y - s.y + 14) * 0.6); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4 + f.lvl * 0.35, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = T.color; ctx.stroke(); ctx.restore();
+    } else if (f.k === 'merge') {
+      const s = game.map.slots[f.slot]; if (!s) continue; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(s.x, s.y - 10, 18 + k * 36, 0, TAU); ctx.stroke(); ctx.restore();
+      if (f.t < 0.03) burst(s.x, s.y - 14, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4);
+    } else if (f.k === 'pop') { ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 12, 8 + k * 22, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) burst(f.x, f.y - 12, 7, ['#fff', '#ffe27a', '#ff9ac8'], 80, 0.5, 3); }
+    else if (f.k === 'heal') { ctx.save(); ctx.globalAlpha = 1 - k; icon('heart', f.x, f.y - 14 - k * 16, 16); ctx.restore(); }
+    else if (f.k === 'meteor') { if (f.t < 0) continue; const x = f.x - (1 - k) * 90, y = f.y - (1 - k) * 220 - 10; ctx.save(); ctx.globalAlpha = 1; icon('star', x, y, 26); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 40, y - 90); ctx.stroke(); ctx.restore(); if (k > 0.9) burst(f.x, f.y - 8, 3, ['#ffe27a', '#ff9ac8'], 90, 0.4, 3); }
+    else if (f.k === 'spr') {
+      const nm = f.img || ''; const y = f.y - (f.rise || 0) * k; ctx.save(); ctx.globalAlpha = 1 - k * k;
+      const sz = Math.max(18, f.size * 0.6);
+      if (nm.indexOf('gold') >= 0) icon('coin', f.x, y, sz * 0.7); else if (nm.indexOf('heal') >= 0) icon('heart', f.x, y, sz * 0.7);
+      else { ctx.fillStyle = nm.indexOf('ice') >= 0 ? '#bfeaff' : nm.indexOf('holy') >= 0 ? '#fff3a0' : nm.indexOf('magic') >= 0 ? '#e0b8ff' : '#fff'; A.sparkle(ctx, f.x, y, sz * 0.5 * (1 - k * 0.4), ctx.fillStyle); }
+      ctx.restore();
+    }
+  }
+}
+
+/* --------- Interface commune des parties --------- */
+function topBar(G, title, wallLabel) {
+  panel(-6, -10, W + 12, 70, { r: 18, flat: true });
+  icon('heart', 22, 22, 22);
+  const frac = Math.max(0, G.wall / G.wallMax);
+  bar(38, 15, 128, 14, frac, frac > 0.4 ? '#ff5b9f' : '#f0504f'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
+  dark(title, 38, 44, 12, 'left', 700);
+  pill(178, 10, 124, 26, '#fffbe6'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#e0890a', 'center', 800);
+  const spent = G.level && G.level.waves ? ' / ' + G.level.waves : '';
+  dark('Wave ' + G.wave + spent, 240, 48, 12, 'center', 800, '#c42d75');
+  // bouton pause
+  button(R.pause, '', null, true, 'purple'); ctx.fillStyle = '#fff'; rr(324, 16, 6, 18, 2); ctx.fill(); rr(334, 16, 6, 18, 2); ctx.fill();
+}
+function bonusChip(G) {
+  const n = (G.picked || []).length; if (!n) return;
+  button(R.bon, '', null, true, 'yellow'); text('★' + n, 332, 63.5, 12, '#fff', 'center', 800);
+}
+function drawBonusPanel(G) {
+  dim(0.5, W, H); panel(30, 120, 300, 340); text('Blessings so far', W / 2, 150, 20, '#fff', 'center', 800);
+  const cnt = {}; (G.picked || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+  const BL = (scene === 'classic' ? MTc.BONUSES : BONUSES);
+  Object.keys(cnt).slice(0, 8).forEach((id, i) => { const b = BL.find(x => x.id === id); if (b) { dark(b.name + (cnt[id] > 1 ? '  x' + cnt[id] : ''), 50, 186 + i * 34, 14, 'left', 800, '#c42d75'); dark(b.desc, 50, 203 + i * 34, 10.5, 'left', 600); } });
+  dark('Tap anywhere to close', W / 2, 440, 11, 'center', 600);
+}
+function summonBtn(G, gold, cost, full) {
+  const ok = G.state === 'play' && gold >= cost && !full;
+  button(BTN.summon, full ? 'Board full' : 'Summon', full ? 'Merge some!' : '{coin} ' + cost, ok, 'pink');
+}
+function drawButtonsTD() {
+  const cost = game.summonCost(), full = game.emptySlots().length === 0;
+  summonBtn(game, game.gold, cost, full);
+  const rdy = game.spellT <= 0 && game.state === 'play';
+  button(BTN.spell, '', null, rdy, 'orange'); icon('star', BTN.spell.x + 28, BTN.spell.y + 22, 28);
+  if (!rdy) { ctx.save(); rr(BTN.spell.x, BTN.spell.y, BTN.spell.w, BTN.spell.h, 16); ctx.clip(); ctx.fillStyle = 'rgba(74,44,90,0.45)'; const f = Math.max(0, game.spellT / game.spellMax()); ctx.fillRect(BTN.spell.x, BTN.spell.y, BTN.spell.w, BTN.spell.h * f); ctx.restore(); text(Math.ceil(game.spellT) + 's', BTN.spell.x + 28, BTN.spell.y + 43, 11, '#fff'); } else text('Starfall', BTN.spell.x + 28, BTN.spell.y + 43, 10.5, '#fff', 'center', 800);
+  const adok = game.adLeft > 0 && game.state === 'play';
+  button(BTN.ad, '', null, adok, 'green'); icon('tv', BTN.ad.x + 31, BTN.ad.y + 22, 28); text(adok ? 'Free hero' : 'Used', BTN.ad.x + 31, BTN.ad.y + 43, 10.5, '#fff', 'center', 800);
+  button(BTN.speed, 'x' + speed, null, true, 'blue');
+}
+
+/* --------- Mode Merge (voies verticales) --------- */
+const CL = (function () {
+  const COLS = MTc.CFG.COLS, ROWS = MTc.CFG.ROWS, CW = MTc.CFG.CELL_W, LANE_Y = 64, WALL_Y = 372, BOARD_Y = 408, CH = 54, LH = MTc.CFG.LANE_H;
+  const BTNm = { summon: BTN.summon, ad: { x: 176, y: 576, w: 62, h: 54 }, speed: { x: 244, y: 576, w: 44, h: 54 } };
+  let G = new MTc.Game(1), g2 = null;
+  const cellCenter = (r, c) => ({ x: c * CW + CW / 2, y: BOARD_Y + r * CH + CH / 2 });
+  function cellAt(p) { if (p.y < BOARD_Y || p.y > BOARD_Y + ROWS * CH) return null; const c = Math.floor(p.x / CW), r = Math.floor((p.y - BOARD_Y) / CH); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { r, c } : null; }
+  function start(L) { G = new MTc.Game(); M.applyMeta(G, save); G.level = L || null; G.tier = L ? selTier : 0; G.hpMul = DIFFS[G.tier].hp; G.won = false; G.stars = 0; G.picked = []; startAny(); }
+  function mergePair() { const cells = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G.board[r][c]) cells.push([r, c, G.board[r][c]]); for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (G.canMerge(cells[i][2], cells[j][2])) return [cells[i], cells[j]]; return null; }
+  function drawScene() {
+    const th = G.level ? ['meadow', 'forest', 'swamp', 'desert', 'autumn', 'swamp', 'castle', 'desert', 'castle', 'castle'][G.level.id - 1] : 'meadow';
+    bgFor(th, null, 'merge:' + th);
+    // voies
+    for (let c = 0; c < COLS; c++) { ctx.fillStyle = c % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.14)'; ctx.fillRect(c * CW, LANE_Y, CW, WALL_Y - LANE_Y); }
+    ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * CW, LANE_Y); ctx.lineTo(c * CW, WALL_Y); ctx.stroke(); } ctx.setLineDash([]);
+    // ennemis
+    const es = G.enemies.slice().sort((a, b) => a.y - b.y);
+    for (const e of es) { if (e.y < -2) continue; const K = MTc.CFG.KINDS[e.kind], x = e.col * CW + CW / 2, y = LANE_Y + e.y, sz = Math.min(66, K.size * 1.05), hop = Math.abs(Math.sin((now * 6) + e.id)) * 4;
+      shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); sprite(A.monster(e.kind), 0, 0, sz, e.flash > 0); ctx.restore();
+      if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#ff5b9f' : '#6fe08f'); } }
+    // mur
+    for (let c = 0; c < COLS; c++) { rr(c * CW + 3, WALL_Y, CW - 6, 26, 9); ctx.fillStyle = G.leakT > 0 ? '#ff9a9a' : '#ffc2d8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); rr(c * CW + 12, WALL_Y - 7, CW - 24, 12, 4); ctx.fillStyle = '#ffd6e7'; ctx.fill(); ctx.stroke(); }
+    fxMerge();
+    // plateau
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, BOARD_Y - 6, W, ROWS * CH + 8);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const p = cellCenter(r, c), ho = drag && drag.over && drag.over.r === r && drag.over.c === c;
+      rr(p.x - 31, p.y - 24, 62, 49, 14); ctx.fillStyle = ho ? '#ffe27a' : 'rgba(255,255,255,0.7)'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = ho ? '#ff9a2e' : '#ff9ac8'; ctx.stroke();
+    }
+    const hint = (!save.tut) ? mergePair() : null;
+    if (hint) for (const h of hint) { const p = cellCenter(h[0], h[1]); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); rr(p.x - 33, p.y - 26, 66, 53, 15); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const u = G.board[r][c]; if (!u || (drag && drag.r === r && drag.c === c)) continue; const p = cellCenter(r, c); drawDefender(u, p.x, p.y + 17, 0, 52); }
+    if (drag && G.board[drag.r][drag.c]) drawDefender(G.board[drag.r][drag.c], drag.x, drag.y + 14, 14, 62);
+    // HUD
+    panel(-6, -10, W + 12, 70, { r: 18, flat: true });
+    icon('heart', 22, 22, 22); const fr = Math.max(0, G.wall / G.wallMax); bar(38, 15, 128, 14, fr, fr > 0.4 ? '#ff5b9f' : '#f0504f'); text(G.wall + '/' + G.wallMax, 102, 22.5, 10.5, '#fff', 'center', 800);
+    dark(G.level ? G.level.name : 'Merge Rush', 38, 44, 12, 'left', 700);
+    pill(178, 10, 124, 26, '#fffbe6'); text('{coin} ' + Math.floor(G.gold), 240, 23.5, 16, '#e0890a', 'center', 800);
+    dark('Wave ' + G.wave + (G.level ? ' / ' + G.level.waves : '') , 240, 48, 12, 'center', 800, '#c42d75');
+    button(R.pause, '', null, true, 'purple'); ctx.fillStyle = '#fff'; rr(324, 16, 6, 18, 2); ctx.fill(); rr(334, 16, 6, 18, 2); ctx.fill();
+    bonusChip(G);
+    // boutons
+    const cost = G.summonCost(), full = G.emptyCells().length === 0; summonBtn(G, G.gold, cost, full);
+    const adok = G.adLeft > 0 && G.state === 'play'; button(BTNm.ad, '', null, adok, 'green'); icon('tv', BTNm.ad.x + 31, BTNm.ad.y + 22, 28); text(adok ? 'Free hero' : 'Used', BTNm.ad.x + 31, BTNm.ad.y + 43, 10.5, '#fff', 'center', 800);
+    button(BTNm.speed, 'x' + speed, null, true, 'blue');
+    if (G.combo >= 3 && G.time - G.lastMerge < 2.5) text('COMBO x' + G.combo, W / 2, 392, 22 + Math.min(8, G.combo), '#ffd84d', 'center', 800);
+    if (!save.tut) { text(hint ? 'Drag two matching friends together!' : (G.emptyCells().length === ROWS * COLS ? 'Tap Summon to call a friend!' : 'Summon one more friend!'), W / 2, 84, 14, '#fff', 'center', 800); }
+    if (G.state === 'choose') drawChoose(G);
+    if (G.state === 'over') drawOver(G, true);
+  }
+  function fxMerge() {
+    for (const f of G.fx) { const k = f.t / f.life;
+      if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; ctx.save(); ctx.globalAlpha = 1 - k * 0.5; ctx.strokeStyle = T.color; ctx.lineWidth = 3 + f.lvl * 0.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x + (x - p.x) * 0.55, p.y + (y - p.y) * 0.55); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4 + f.lvl * 0.3, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = T.color; ctx.stroke(); ctx.restore(); }
+      else if (f.k === 'merge') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(p.x, p.y, 16 + k * 34, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) burst(p.x, p.y, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4); }
+      else if (f.k === 'pop') { const x = f.c * CW + CW / 2, y = LANE_Y + f.y; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 10, 8 + k * 20, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) { burst(x, y - 10, 6, ['#fff', '#ffe27a', '#ff9ac8'], 80, 0.5, 3); AUDIO.play('kill'); } }
+      else if (f.k === 'combo') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; text('+' + f.b + ' {coin}', p.x, p.y - 26 - k * 30, 15, '#ffd84d', 'center', 800); ctx.restore(); }
+    }
+  }
+  function update(dt) {
+    if (ad) return;
+    for (let i = 0; i < speed; i++) {
+      const before = G.fx.length; G.update(dt);
+      const L = G.level;
+      if (L && !G.won && G.state !== 'over' && (G.wave > L.waves || (G.state === 'choose' && G.wave >= L.waves))) { const r = G.wall / G.wallMax; G.won = true; G.stars = r >= 0.8 ? 3 : r >= 0.4 ? 2 : 1; G.state = 'over'; AUDIO.play('win'); break; }
+      if (G.state === 'over' && !G.won) AUDIO.play('lose');
+    }
+  }
+  function down(p, e) {
+    if (G.state === 'over') { overTap(p, G, true); return; }
+    if (G.state === 'choose') { chooseTap(p, G); return; }
+    if (inRect(p, R.pause)) { paused = true; return; }
+    if (inRect(p, R.bon)) { bonView = true; paused = true; return; }
+    if (inRect(p, BTNm.summon)) { if (G.summon()) { buzz(10); AUDIO.play('summon'); } return; }
+    if (inRect(p, BTNm.ad)) { if (G.adLeft > 0) startAd('champion'); return; }
+    if (inRect(p, BTNm.speed)) { speed = speed === 1 ? 2 : 1; return; }
+    const cell = cellAt(p);
+    if (cell && G.board[cell.r][cell.c]) { drag = { r: cell.r, c: cell.c, x: p.x, y: p.y, over: null }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+  }
+  function move(p) { if (drag) { drag.x = p.x; drag.y = p.y; drag.over = cellAt(p); } }
+  function up() {
+    if (!drag) return; const t = cellAt(drag);
+    if (t) { const res = G.move(drag.r, drag.c, t.r, t.c); if (res === 'merge') { buzz(25); AUDIO.play('merge'); if (!save.tut) { save.tut = true; persist(); } } }
+    drag = null;
+  }
+  return { start, drawScene, update, down, move, up, get game() { return G; } };
+})();
+
+/* ============================================================
+   FENÊTRES : choix de bénédiction, fin de partie, pause, pub
+   ============================================================ */
+function drawChoose(G) {
+  dim(0.55, W, H); text('Wave ' + G.wave + ' cleared!', W / 2, 62, 26, '#fff', 'center', 800); text('Pick a blessing', W / 2, 94, 15, '#ffe27a', 'center', 700);
+  G.choices.forEach((b, i) => { const r = cardRect(i); panel(r.x, r.y, r.w, r.h); dark(b.name, r.x + r.w / 2, r.y + 34, 22, 'center', 800, '#c42d75'); wrap(b.desc, r.x + r.w / 2, r.y + 70, r.w - 56, 14, 17, INK); });
+  if (!G.rerolled) button(R.reroll, 'Show other blessings', null, true, 'green');
+}
+function chooseTap(p, G) {
+  if (!G.rerolled && inRect(p, R.reroll)) { startAd('reroll'); return; }
+  G.choices.forEach((b, i) => { if (inRect(p, cardRect(i))) { G.choose(i); buzz(15); AUDIO.play('click'); } });
+}
+function drawOver(G, merge) {
+  const won = merge ? G.won : G.state === 'win'; dim(0.6, W, H); panel(24, 56, 312, 506);
+  const lvl = G.level;
+  if (won) { text('Victory!', W / 2, 98, 36, '#ffd84d', 'center', 800); starsRow(W / 2, 156, G.stars, 18, 50); dark((lvl ? lvl.name : '') + (G.tier ? ' - ' + DIFFS[G.tier].n : ''), W / 2, 204, 14, 'center', 700); }
+  else { icon('heart', W / 2, 102, 56); text(merge ? 'The wall fell!' : 'The gate fell!', W / 2, 160, 26, '#fff', 'center', 800); dark(lvl && lvl.waves ? 'Wave ' + G.wave + ' of ' + lvl.waves : 'Best wave: ' + G.wave, W / 2, 200, 17, 'center', 800, '#c42d75'); }
+  dark(G.kills + ' monsters defeated - ' + G.merges + ' merges', W / 2, 232, 12, 'center', 600);
+  const gain = G._paid || 0;
+  panel(56, 252, 248, 86, { fill: '#fff3c9', edge: '#ffbf2e' });
+  if (gain > 0 || !G._cleared) text('+' + gain + ' {gem} Gems', W / 2, 284, 26, '#fff', 'center', 800); else dark('Level already cleared', W / 2, 284, 16, 'center', 800);
+  dark(G._doubled ? 'Doubled thanks to the ad!' : (gain === 0 && G._cleared ? 'No reward - try a harder tier!' : (save.vip ? 'Plush Pass +50% included' : 'Total: ' + Math.floor(save.gems) + ' Gems')), W / 2, 318, 11.5, 'center', 600);
+  const nextOK = won && lvl && SL().find(l => l.id === lvl.id + 1);
+  if (nextOK) button(R.next, 'Next level', null, true, 'green');
+  else if (!won && !G.revived && !G._doubled) button(R.revive, 'Keep going', 'Gate healed - monsters cleared', true, 'green');
+  if (!G._doubled && gain > 0) button(R.dbl, 'Double the Gems', '+' + gain + ' {gem}', true, 'yellow');
+  button(R.retry, 'Retry', null, true, 'pink'); button(R.home, lvl ? 'Map' : 'Menu', null, true, 'purple');
+}
+function overTap(p, G, merge) {
+  const won = merge ? G.won : G.state === 'win', lvl = G.level;
+  const starter = lvl ? () => { storyMode = merge ? 'merge' : 'td'; selLevel = lvl.id - 1; scene = 'story'; } : () => { scene = 'menu'; };
+  if (!won && !G.revived && !G._doubled && inRect(p, R.revive)) { startAd('revive'); return; }
+  if (!G._doubled && (G._paid || 0) > 0 && inRect(p, R.dbl)) { startAd('double'); return; }
+  const nx = won && lvl && SL().find(l => l.id === lvl.id + 1);
+  if (nx && inRect(p, R.next)) { selLevel = nx.id - 1; selTier = 0; merge ? (CL.start(nx), scene = 'classic') : newGame(nx); return; }
+  if (inRect(p, R.retry)) { merge ? (CL.start(lvl), scene = 'classic') : newGame(lvl); return; }
+  if (inRect(p, R.home)) starter();
+}
+function drawPause() {
+  dim(0.55, W, H); panel(40, 130, 280, 330); text('Paused', W / 2, 166, 28, '#fff', 'center', 800);
+  button(PM.cont, 'Resume', null, true, 'green');
+  [['sfx', 'sound'], ['mus', 'note'], ['vib', 'vib']].forEach(([k, ic]) => { const r = PM[k], on = save.set[k]; button(r, '', null, on, 'blue'); ctx.globalAlpha = on ? 1 : 0.45; icon(ic, r.x + r.w / 2, r.y + r.h / 2, 30); ctx.globalAlpha = 1; if (!on) { ctx.strokeStyle = '#f0504f'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r.x + 18, r.y + r.h - 12); ctx.lineTo(r.x + r.w - 18, r.y + 12); ctx.stroke(); } });
+  button(PM.redo, 'Restart', null, true, 'orange'); button(PM.quit, 'Quit', null, true, 'red');
+}
+function tapPause(p) {
+  if (bonView) { bonView = false; paused = false; return; }
+  const G = curG();
+  if (inRect(p, PM.cont)) paused = false;
+  else if (inRect(p, PM.sfx)) { save.set.sfx = !save.set.sfx; AUDIO.setSfx(save.set.sfx); persist(); }
+  else if (inRect(p, PM.mus)) { save.set.mus = !save.set.mus; AUDIO.setMusic(save.set.mus); persist(); }
+  else if (inRect(p, PM.vib)) { save.set.vib = !save.set.vib; persist(); }
+  else if (inRect(p, PM.redo)) { paused = false; if (scene === 'classic') { CL.start(G.level); } else newGame(G.level); }
+  else if (inRect(p, PM.quit)) { paused = false; const wasMerge = scene === 'classic'; if (G.level) { storyMode = wasMerge ? 'merge' : 'td'; selLevel = G.level.id - 1; scene = 'story'; } else scene = 'menu'; }
+}
+let curGameWasMerge = false;
+function drawAd() {
+  dim(0.75, W, H); panel(40, 220, 280, 190);
+  if (ad.pending) { dark('Loading your ad...', W / 2, 300, 20, 'center', 800); return; }
+  dark('Ad playing...', W / 2, 262, 22, 'center', 800, '#c42d75'); dark('Your reward is coming up!', W / 2, 292, 14, 'center', 600);
+  bar(70, 322, 220, 18, 1 - ad.t / ad.max, '#6fe08f'); dark(Math.max(0, Math.ceil(ad.t)) + 's', W / 2, 366, 18, 'center', 800);
+}
+function drawBanner() {
+  if (!banner) return; const a = Math.min(1, banner.t * 2, 1); ctx.save(); ctx.globalAlpha = a;
+  panel(30, 90, 300, banner.sub ? 70 : 48, { r: 16 }); dark(banner.s, W / 2, banner.sub ? 112 : 114, 17, 'center', 800, '#c42d75'); if (banner.sub) wrap(banner.sub, W / 2, 138, 270, 12, 14, INK); ctx.restore();
+}
+function drawToasts(dt) {
+  toasts.forEach((t, i) => { t.t -= dt; const a = Math.min(1, t.t * 2); ctx.save(); ctx.globalAlpha = a; const w = Math.max(160, UI.tw(t.s, 14) + 40); panel(W / 2 - w / 2, 560 - i * 44 - 36, w, 38, { r: 18, flat: true }); dark(t.s, W / 2, 560 - i * 44 - 17, 14, 'center', 800); ctx.restore(); });
+  while (toasts.length && toasts[0].t <= 0) toasts.shift();
+}
+
+/* ============================================================
+   MENUS
+   ============================================================ */
+function bgMenu(variant) {
+  const th = variant || 'meadow'; bgFor(th, null, 'menu:' + th);
+  // petits bonhommes qui sautillent en bas
+}
+function drawLogo(cx, cy, s) {
+  const im = A.ext('logo'); if (im) { const w = 300 * s, h = im.height * w / im.width; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
+  const word = 'Plushfort', cols = ['#ff5b9f', '#ff9a2e', '#ffbf2e', '#3fc766', '#3fa6f0', '#8f66f0', '#ff5b9f', '#ff9a2e', '#3fc766'];
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.font = '800 56px ' + UI.FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ws = [...word].map(ch => ctx.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0); let x = -tot / 2;
+  [...word].forEach((ch, i) => { const y = Math.sin(now * 2.4 + i * 0.7) * 3; ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y + 3); ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(ch, x, y); ctx.fillStyle = cols[i % cols.length]; ctx.fillText(ch, x, y); x += ws[i]; });
+  ctx.restore();
+}
+function drawMenu() {
+  bgMenu('meadow');
+  // personnages décoratifs
+  const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
+  crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
+  drawLogo(W / 2, 150, 0.95); dark('Merge · Defend · Cuddle', W / 2, 206, 15, 'center', 800, '#c42d75');
+  // gems
+  pill(190, 12, 160, 30, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1f8fd0', 'center', 800);
+  button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
+  button(R.quests, '', null, true, 'green'); icon('check', 74, 28, 26); if (M.questBadge(save, localDay())) { ctx.beginPath(); ctx.arc(90, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  button(R.ach, '', null, true, 'yellow'); icon('trophy', 120, 28, 28); if (M.achBadge(save)) { ctx.beginPath(); ctx.arc(136, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  button(R.adv, 'Adventure', 'Tower defense + merge', true, 'pink');
+  const rushOK = (save.mprog[1] || 0) > 0 || true;
+  button(R.rush, 'Merge Rush', 'Lanes, levels & story', rushOK, 'green');
+  const infOK = save.infOpen || (save.prog[1] || 0) > 0;
+  button(R.inf, infOK ? 'Endless Fluff' : 'Endless Fluff - locked', infOK ? (save.bestTd ? 'Best wave ' + save.bestTd : 'How far can you go?') : 'Clear Adventure level 1', infOK, 'purple');
+  // cadeau quotidien
+  const d = M.dailyStatus(save, localDay());
+  panel(R.daily.x, R.daily.y, R.daily.w, R.daily.h, { r: 16, fill: d.can ? '#fff3c9' : '#f4eefa', edge: d.can ? '#ffbf2e' : '#cbb8e6' });
+  icon('gift', 58, R.daily.y + 28, 34);
+  if (d.can) { dark('Daily gift - day ' + d.streak, 82, R.daily.y + 20, 14, 'left', 800, '#c42d75'); dark('Tap to claim +' + d.reward + ' Gems!', 82, R.daily.y + 40, 13, 'left', 700); const sc = 1 + Math.sin(now * 5) * 0.04; ctx.save(); ctx.translate(300, R.daily.y + 28); ctx.scale(sc, sc); icon('gem', 0, 0, 30); ctx.restore(); }
+  else { dark('Daily gift claimed', 82, R.daily.y + 22, 14, 'left', 800); dark('Come back tomorrow! Streak: ' + save.daily.streak + '/7', 82, R.daily.y + 42, 12, 'left', 600); }
+  button(R.ups, 'Upgrades', null, true, 'orange'); button(R.shop, 'Shop', null, true, 'yellow');
+  button(R.wheel, 'Lucky Spin', null, true, 'pink'); const sp = M.spinStatus(save, localDay()); if (sp.free) { ctx.beginPath(); ctx.arc(330, 586, 7, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (M.canBuyAnyUp && false) {}
+  if (offer) drawOffer();
+}
+function drawOffer() {
+  dim(0.7, W, H); panel(26, 130, 308, 400); icon('gift', W / 2, 180, 60); text('Starter Squad', W / 2, 236, 28, '#fff', 'center', 800);
+  dark('One-time welcome offer!', W / 2, 270, 14, 'center', 800, '#c42d75');
+  ['500 Gems', 'A level 2 champion at the start of every run', 'Extra cuddles'].slice(0, 2).forEach((l, i) => dark(l, W / 2, 308 + i * 30, 15, 'center', 700));
+  const price = (window.MTPlatform && window.MTPlatform.price('starter')) || '$1.99';
+  button(R.offerYes, 'Get it for ' + price, null, true, 'green'); button(R.offerNo, 'Maybe later', null, true, 'gray');
+}
+function tapOffer(p) {
+  if (inRect(p, R.offerYes)) { offer = false; buyProduct(M.PRODUCTS[0]); } else if (inRect(p, R.offerNo)) offer = false;
+}
+function drawStory() {
+  bgMenu(storyMode === 'merge' ? 'forest' : 'meadow'); panel(8, 8, 190, 40, { r: 16, flat: true }); text(storyMode === 'merge' ? 'Merge Rush' : 'Adventure', 103, 29, 20, '#fff', 'center', 800);
+  pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  const list = SL();
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#ffc2d8'; ctx.stroke(); ctx.restore();
+  list.forEach((l, i) => {
+    const n = nodePos(i), ok = unlocked(l.id), st = SP()[l.id] || 0, on = selLevel === i; const r = on ? 24 : 20;
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, TAU); ctx.fillStyle = !ok ? '#d9cfe0' : st ? '#8ee59a' : '#ffbf2e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = on ? '#ff3b6b' : INK; ctx.stroke();
+    if (ok) text(String(l.id), n.x, n.y + 1, 19, '#fff', 'center', 800); else icon('lock', n.x, n.y, 22);
+    if (l.boss || l.miniboss) icon('crown', n.x + 19, n.y - 17, 18);
+    if (st) for (let k = 0; k < 3; k++) icon(k < st ? 'star' : 'star_off', n.x - 12 + k * 12, n.y + 28, 13);
+  });
+  const L = list[selLevel], ok = unlocked(L.id);
+  panel(10, 392, 340, 184, { r: 18 });
+  dark(L.id + '. ' + L.name, W / 2, 414, 18, 'center', 800, '#c42d75'); wrap(L.story, W / 2, 440, 300, 12.5, 15, INK);
+  dark(L.waves ? L.waves + ' waves' : '', 22, 504, 11, 'left', 700);
+  text('Difficulty', 22, 522, 11, INK, 'left', 800, null);
+  DIFFS.forEach((d, i) => { const r = tierRect(i), okT = tierOK(L, i), on = selTier === i; button(r, TIERNAMES[i], null, okT, on ? 'pink' : 'blue', { press: on }); if (!okT) { ctx.globalAlpha = 0.9; icon('lock', r.x + 46, r.y + 6, 13); ctx.globalAlpha = 1; } });
+  button(R.lvBack, 'Back', null, true, 'purple'); button(R.lvPlay, ok ? 'Play!' : 'Locked', null, ok, 'green');
+}
+function drawUps() {
+  bgMenu('autumn'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Upgrades', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  M.UPGRADES.forEach((u, i) => {
+    const r = upRow(i), lvl = save.ups[u.id] || 0, maxed = lvl >= u.max, cost = M.upCost(u, lvl), can = !maxed && save.gems >= cost;
+    panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); const ik = { wall: 'wall', purse: 'coin', dmg: 'paw', rate: 'bolt', disc: 'hat', luck: 'clover', champ: 'crown' }[u.id]; icon(ik, r.x + 30, r.y + 33, 38);
+    dark(u.name, r.x + 58, r.y + 19, 14.5, 'left', 800, '#c42d75'); dark(lvl ? u.desc(lvl) : u.desc(1) + ' / lvl', r.x + 58, r.y + 38, 11, 'left', 600);
+    for (let k = 0; k < u.max; k++) { ctx.beginPath(); ctx.arc(r.x + 62 + k * 11, r.y + 54, 3.6, 0, TAU); ctx.fillStyle = k < lvl ? '#ff5b9f' : '#e6dcef'; ctx.fill(); }
+    const b = upBuy(i); if (maxed) button(b, 'MAX', null, false, 'gray'); else button(b, '{gem} ' + cost, null, can, 'green');
+  });
+  button(R.back, 'Back', null, true, 'purple');
+}
+function drawShop() {
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Shop', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  const P = window.MTPlatform;
+  M.PRODUCTS.forEach((pr, i) => {
+    const r = prodRect(i), done = (pr.vip && save.vip) || (pr.once && save[pr.id]);
+    panel(r.x, r.y, r.w, r.h, { r: 16, fill: pr.vip ? '#fff3c9' : '#fff8fc', edge: pr.vip ? '#ffbf2e' : '#ff9ac8' });
+    icon({ starter: 'gift', gems_s: 'gem', gems_l: 'chest', vip: 'crown' }[pr.id], r.x + 34, r.y + 38, 44);
+    dark(pr.name, r.x + 66, r.y + 22, 16, 'left', 800, '#c42d75'); wrap(pr.desc, r.x + 66, r.y + 42, 176, 10.5, 12, INK, 'left');
+    const price = (P && P.price(pr.id)) || pr.price; button(prodBuy(i), done ? 'Owned' : price, null, !done, 'green');
+  });
+  // tirelire
+  const pg = save.piggy, can = pg >= M.PIGGY_MIN, r = R.piggy; r.y = 74 + M.PRODUCTS.length * 82;
+  panel(16, r.y, 328, 76, { r: 16, fill: '#ffeef6' }); icon('piggy', 50, r.y + 38, 46);
+  dark('Piggy Bank', 82, r.y + 20, 16, 'left', 800, '#c42d75'); bar(82, r.y + 34, 160, 12, pg / M.PIGGY_CAP, '#ff7eb6'); dark(pg + ' / ' + M.PIGGY_CAP + ' Gems inside', 82, r.y + 58, 11, 'left', 700);
+  button({ x: 252, y: r.y + 18, w: 84, h: 42 }, can ? ((P && P.price('piggy')) || M.PIGGY_PRICE) : 'Min ' + M.PIGGY_MIN, null, can, 'green');
+  button(R.restore, 'Restore purchases', null, true, 'blue'); button(R.back, 'Back', null, true, 'purple');
+  if (pay) { dim(0.7, W, H); panel(40, 250, 280, 190); dark(pay.name, W / 2, 290, 20, 'center', 800, '#c42d75'); dark('Simulated purchase (web version)', W / 2, 322, 12, 'center', 600); dark(pay.price, W / 2, 346, 17, 'center', 800); button(R.payOk, 'Buy', null, true, 'green'); button(R.payNo, 'Cancel', null, true, 'red'); }
+}
+function drawSettings() {
+  bgMenu('shroom'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Settings', 103, 29, 20, '#fff', 'center', 800);
+  const rows = [['Sound effects', 'sfx', 'sound'], ['Music', 'mus', 'note'], ['Vibration', 'vib', 'vib']];
+  rows.forEach(([l, k, ic], i) => { const r = setRow(i); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon(ic, r.x + 30, r.y + 26, 28); dark(l, r.x + 56, r.y + 26, 16, 'left', 800); const on = save.set[k]; button({ x: r.x + r.w - 76, y: r.y + 10, w: 64, h: 32 }, on ? 'ON' : 'OFF', null, on, on ? 'green' : 'gray'); });
+  let r = setRow(3); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon('book', r.x + 30, r.y + 26, 28); dark('Replay the tutorial', r.x + 56, r.y + 26, 16, 'left', 800);
+  r = setRow(4); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true, fill: resetArm ? '#ffd6d6' : '#fff8fc' }); icon('trash', r.x + 30, r.y + 26, 28); dark(resetArm ? 'Tap again to ERASE everything' : 'Erase my save', r.x + 56, r.y + 26, 16, 'left', 800, resetArm ? '#c42424' : INK);
+  dark('Plushfort v0.1 - com.norbeo.plushfort', W / 2, 520, 11, 'center', 600); button(R.back, 'Back', null, true, 'purple');
+}
+function drawQuests() {
+  bgMenu('forest'); panel(8, 8, 220, 40, { r: 16, flat: true }); text('Daily Missions', 118, 29, 20, '#fff', 'center', 800);
+  const q = M.questsFor(save, localDay());
+  q.list.forEach((it, i) => {
+    const c = qCard(i), ready = M.questReady(it); panel(c.x, c.y, c.w, c.h, { r: 16, flat: true, fill: it.c ? '#e9f9ec' : '#fff8fc' });
+    dark(M.questText(it), c.x + 14, c.y + 24, 14.5, 'left', 800); bar(c.x + 14, c.y + 44, 200, 14, Math.min(1, it.p / it.n), '#6fe08f'); dark(Math.min(it.p, it.n) + '/' + it.n, c.x + 14, c.y + 72, 11, 'left', 700);
+    const b = qBtn(i); if (it.c) button(b, 'Done', null, false, 'gray'); else button(b, ready ? 'Claim' : '+' + Math.round(M.QREWARD * (save.vip ? 1.5 : 1)) + ' {gem}', null, ready, 'green');
+  });
+  const all = q.list.every(x => x.c);
+  panel(R.qBonus.x, R.qBonus.y - 4, R.qBonus.w, 52, { r: 14, flat: true, fill: '#fff3c9', edge: '#ffbf2e' });
+  if (all && !q.bonus) button(R.qBonus, 'Claim the bonus +' + Math.round(M.QBONUS * (save.vip ? 1.5 : 1)) + ' {gem}', null, true, 'yellow'); else dark(q.bonus ? 'Bonus claimed!' : 'Finish all 3 for a bonus +' + M.QBONUS + ' Gems', W / 2, R.qBonus.y + 22, 13.5, 'center', 800);
+  if (q.bonus && !q.dbl) button(R.qDbl, 'Watch an ad: double today\'s gems', null, true, 'green');
+  else if (q.dbl) dark('Doubled! Nice!', W / 2, R.qDbl.y + 24, 14, 'center', 800);
+  button(R.back, 'Back', null, true, 'purple');
+}
+function drawAch() {
+  bgMenu('beach'); panel(8, 8, 220, 40, { r: 16, flat: true }); text('Achievements', 118, 29, 20, '#fff', 'center', 800);
+  M.ACHS.forEach((a, i) => {
+    const c = aCard(i), done = save.ach[a.id], rdy = M.achReady(save, a); panel(c.x, c.y, c.w, c.h, { r: 14, flat: true, fill: done ? '#e9f9ec' : '#fff8fc' });
+    icon('trophy', c.x + 26, c.y + 28, 30); dark(a.name, c.x + 50, c.y + 17, 13.5, 'left', 800, '#c42d75'); dark(a.desc, c.x + 50, c.y + 32, 10.5, 'left', 600); bar(c.x + 50, c.y + 40, 150, 9, M.achVal(save, a) / a.goal, '#6fe08f');
+    const b = aBtn(i); if (done) button(b, 'Done', null, false, 'gray'); else button(b, rdy ? 'Claim' : '+' + a.reward + ' {gem}', null, rdy, 'green');
+  });
+  button(R.back, 'Back', null, true, 'purple');
+}
+function drawSpin() {
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Lucky Spin', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#fffbe6'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1f8fd0', 'center', 800);
+  const cx = W / 2, cy = 250, rad = 128, N = M.WHEEL.length;
+  let rot = 0; if (spinAnim) { const k = Math.min(1, spinAnim.t / spinAnim.dur), ease = 1 - Math.pow(1 - k, 3); const target = -(spinAnim.idx + 0.5) * TAU / N - Math.PI / 2 + TAU * 5; rot = target * ease; }
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  const cols = ['#ff9ac8', '#ffe27a', '#8fd8ff', '#8ee59a', '#c9a8ff', '#ffc08a', '#ff9ac8', '#ffd84d'];
+  for (let i = 0; i < N; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, i * TAU / N, (i + 1) * TAU / N); ctx.closePath(); ctx.fillStyle = cols[i]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.save(); ctx.rotate((i + 0.5) * TAU / N); text(String(M.WHEEL[i].g), rad * 0.66, 0, M.WHEEL[i].g >= 100 ? 21 : 18, '#fff', 'center', 800); icon('gem', rad * 0.88, 0, 15); ctx.restore(); }
+  ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); icon('paw', 0, 0, 26); ctx.restore();
+  poly(); function poly() { ctx.beginPath(); ctx.moveTo(cx - 14, cy - rad - 22); ctx.lineTo(cx + 14, cy - rad - 22); ctx.lineTo(cx, cy - rad + 8); ctx.closePath(); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); }
+  const st = M.spinStatus(save, localDay()), busy = !!spinAnim && !spinAnim.done;
+  if (spinAnim && spinAnim.done) text('+' + spinAnim.reward + ' {gem}', cx, 420, 30, '#ffd84d', 'center', 800);
+  else if (!busy) dark(st.free ? 'Your free spin is ready!' : st.adLeft > 0 ? 'Watch an ad for another spin (' + st.adLeft + ' left today)' : 'Come back tomorrow for a free spin!', cx, 430, 14, 'center', 800);
+  button(R.spin, st.free ? 'Free Spin!' : 'Free spin used', null, st.free && !busy, 'pink'); button(R.spinAd, 'Spin with an ad', st.adLeft > 0 ? st.adLeft + ' left today' : 'No more today', !st.free && st.adLeft > 0 && !busy, 'green');
+  button(R.back, 'Back', null, true, 'purple');
+}
+
+/* ============================================================
+   Achats
+   ============================================================ */
+function buyProduct(pr) {
+  const P = window.MTPlatform, native = !!(P && P.isNative);
+  const done = () => { M.buyProduct(save, pr.id); persist(); track('purchase', { id: pr.id }); toast(pr.name + ': received!'); buzz(30); AUDIO.play('coin'); };
+  if (!native) { pay = pr; return; }
+  track('purchase_start', { id: pr.id });
+  P.purchase(pr.id).then(r => { if (r.ok) done(); else if (!r.cancelled) toast('Purchase not possible right now'); });
+}
+
+/* ============================================================
+   Boucle principale
+   ============================================================ */
+function drawLoading() {
+  bgMenu('meadow'); drawLogo(W / 2, 250, 1); const k = Math.min(1, loadT / 1.2);
+  bar(80, 330, 200, 16, k, '#ff5b9f'); dark('Fluffing the cushions...', W / 2, 366, 14, 'center', 700);
+}
+let loadT = 0, fontsDone = false;
+try { Promise.all(['500', '700', '800'].map(w => document.fonts.load(w + ' 20px "Baloo 2"'))).catch(() => {}).then(() => { fontsDone = true; }); } catch (e) { fontsDone = true; }
+function drawParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t >= p.life) { parts.splice(i, 1); continue; } p.vy += 200 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life; ctx.globalAlpha = a; if (p.s) A.sparkle(ctx, p.x, p.y, p.r * 1.8, p.c); else { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+}
+function handleEvents() {
+  for (const e of game.events) {
+    if (save.set.sfx) AUDIO.event(e);
+    if (e.t === 'leak') { buzz(40); shake = 0.3; }
+    if (e.t === 'wave') {
+      const L = game.level, boss = game.spawnQ.some(q => PF.MON[q.k] && PF.MON[q.k].boss);
+      banner = { s: (boss ? 'BOSS! ' : '') + (L.infinite ? 'Wave ' + game.wave : 'Wave ' + game.wave + '/' + L.waves), sub: boss ? 'A boss is coming!' : null, t: 2.2 };
+      const fresh = [...new Set(game.spawnQ.map(q => q.k))].filter(k => !save.seen[k] && PF.TIPS[k]);
+      if (fresh.length) { const k = fresh[0]; save.seen[k] = 1; persist(); banner = { s: TCFG.KINDS[k].name, sub: PF.TIPS[k], t: 3.6 }; }
+    }
+  }
+  game.events.length = 0;
+}
+let last = performance.now();
+function frame(ts) {
+  const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; now = (ts - t0) / 1000;
+  if (!paused) bonView = false;
+  if (ad && !ad.pending && !paused) { ad.t -= dt; if (ad.t <= 0) finishAd(); }
+  if (scene === 'menu' && offerPending) { offerPending = false; offer = true; save.seen.offer = 1; persist(); }
+  if (scene === 'loading') { loadT += dt; if ((!A.loading() && fontsDone && loadT > 0.7) || loadT > 12) scene = 'menu'; }
+  if (spinAnim && !spinAnim.done) { spinAnim.t += dt; if (spinAnim.t >= spinAnim.dur) spinFinish(); }
+  if (scene === 'classic') {
+    if (!paused && !ad) CL.update(dt);
+    const G = CL.game; for (const e of G.fx) if (e.k === 'merge' && e.t === 0) { /* son géré à l'action */ }
+    noteRare(G.board.flat(), MTc.CFG.TYPES);
+    if (G.state === 'over' && !settled) { settled = true; settle(); buzz(60); }
+    if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+  }
+  if (scene === 'game') {
+    if (!ad && !paused) for (let i = 0; i < speed; i++) game.update(dt);
+    handleEvents(); noteRare(game.units, TCFG.TYPES);
+    if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+    if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
+    if ((game.state === 'over' || game.state === 'win') && !settled) { settled = true; settle(); buzz(60); }
+    if (!save.tut && game.level.id === 1 && game.merges >= 1 && (save.spellUsed || game.wave >= 4)) { save.tut = true; persist(); }
+  }
+  shake = Math.max(0, shake - dt);
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+function draw(dt) {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.save(); if (shake > 0) ctx.translate((Math.random() - 0.5) * 7 * shake * 3, (Math.random() - 0.5) * 7 * shake * 3);
+  switch (scene) {
+    case 'loading': drawLoading(); break;
+    case 'menu': drawMenu(); break;
+    case 'story': drawStory(); break;
+    case 'ups': drawUps(); break;
+    case 'shop': drawShop(); break;
+    case 'settings': drawSettings(); break;
+    case 'quests': drawQuests(); break;
+    case 'ach': drawAch(); break;
+    case 'spin': drawSpin(); break;
+    case 'classic': CL.drawScene(); break;
+    case 'game': drawTDScene(); topBar(game, game.level.name, ''); bonusChip(game); drawButtonsTD();
+      if (game.state === 'play' && !save.tut && game.level.id === 1) { const n = game.units.filter(Boolean).length; text(n === 0 ? 'Tap Summon to call a friend!' : mergePairTD() ? 'Drag two matching friends together!' : n < 2 ? 'Summon one more friend!' : 'Great! Keep summoning & merging!', W / 2, 82, 14, '#fff', 'center', 800); }
+      if (game.state === 'choose') drawChoose(game); if (game.state === 'win' || game.state === 'over') drawOver(game, false); break;
+  }
+  drawParts(dt); ctx.restore();
+  if (scene === 'game' || scene === 'classic') { drawBanner(); if (paused && !ad) { if (bonView) drawBonusPanel(curG()); else drawPause(); } }
+  if (ad) drawAd();
+  drawToasts(dt);
+}
+requestAnimationFrame(frame);
+window.__pfDebug = () => ({ game: curG(), save, scene, ad, spinAnim, loadT, loading: A.loading() });   // poignée de test uniquement
+window.__pfTest = { setScene(s) { scene = s; }, newGame, startMerge: L => { CL.start(L); scene = 'classic'; }, save: () => save, persist, M, game: () => curG(), gotoStory(m) { storyMode = m; selLevel = 0; scene = 'story'; }, drawMenuNow() {} };
+AUDIO.setSfx(save.set.sfx); AUDIO.setMusic(save.set.mus);
+
+/* ============================================================
+   Entrées tactiles / souris
+   ============================================================ */
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function slotAt(p, rad) { let best = -1, bd = rad || 30; game.map.slots.forEach((s, i) => { const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = i; } }); return best; }
+function tapMenu(p) {
+  if (offer) { tapOffer(p); return; }
+  AUDIO.play('click');
+  if (inRect(p, R.quests)) { scene = 'quests'; return; }
+  if (inRect(p, R.ach)) { scene = 'ach'; return; }
+  if (inRect(p, R.gear)) { scene = 'settings'; resetArm = false; return; }
+  if (inRect(p, R.daily)) { const d = M.dailyStatus(save, localDay()); if (d.can) { const g = M.claimDaily(save, localDay()); persist(); track('daily_claim', { reward: g }); toast('+' + g + ' {gem} Gems received!'); AUDIO.play('coin'); burst(180, 520, 24, ['#ffd84d', '#8fd8ff', '#ff7eb6'], 140, 0.9, 4); buzz(20); } return; }
+  if (inRect(p, R.adv)) { storyMode = 'td'; selLevel = Math.max(0, LEVELS.findIndex(l => unlocked(l.id) && !(save.prog[l.id] > 0))); if (selLevel < 0) selLevel = LEVELS.length - 1; selTier = 0; scene = 'story'; return; }
+  if (inRect(p, R.rush)) { storyMode = 'merge'; selLevel = Math.max(0, MLEVELS.findIndex(l => unlocked(l.id) && !(save.mprog[l.id] > 0))); if (selLevel < 0) selLevel = MLEVELS.length - 1; selTier = 0; scene = 'story'; return; }
+  if (inRect(p, R.inf)) { if (save.infOpen || (save.prog[1] || 0) > 0) newGame(INFINITE); else toast('Clear Adventure level 1 to unlock Endless'); return; }
+  if (inRect(p, R.ups)) scene = 'ups'; else if (inRect(p, R.shop)) scene = 'shop'; else if (inRect(p, R.wheel)) { scene = 'spin'; spinAnim = null; }
+}
+function tapStory(p) {
+  if (inRect(p, R.lvBack)) { scene = 'menu'; return; }
+  const L = SL()[selLevel], go = LV => { if (storyMode === 'merge') { CL.start(LV); scene = 'classic'; track('run_start', { mode: 'merge', level: LV.id }); } else newGame(LV); curGameWasMerge = storyMode === 'merge'; };
+  for (let i = 0; i < DIFFS.length; i++) if (inRect(p, tierRect(i))) { if (tierOK(L, i)) selTier = i; else toast(i && (SP()[L.id] || 0) > 0 ? 'Clear this level on ' + DIFFS[i - 1].n + ' first' : 'Clear this level on Normal first'); return; }
+  if (inRect(p, R.lvPlay)) { if (unlocked(L.id)) go(L); else toast('Clear the previous level first'); return; }
+  SL().forEach((l, i) => { const n = nodePos(i); if (Math.hypot(p.x - n.x, p.y - n.y) < 26) { if (selLevel === i && unlocked(l.id)) go(l); else { selLevel = i; selTier = 0; } } });
+}
+function tapSettings(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; resetArm = false; return; }
+  const keys = ['sfx', 'mus', 'vib'];
+  for (let i = 0; i < 3; i++) if (inRect(p, setRow(i))) { save.set[keys[i]] = !save.set[keys[i]]; persist(); AUDIO.setSfx(save.set.sfx); AUDIO.setMusic(save.set.mus); if (save.set.sfx) AUDIO.play('click'); return; }
+  if (inRect(p, setRow(3))) { save.tut = false; save.spellUsed = false; persist(); toast('The tutorial will return'); return; }
+  if (inRect(p, setRow(4))) { if (!resetArm) { resetArm = true; return; } save = M.sanitize(null); persist(); resetArm = false; AUDIO.setSfx(true); AUDIO.setMusic(true); toast('Save erased'); }
+}
+function tapUps(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; return; }
+  M.UPGRADES.forEach((u, i) => { if (!inRect(p, upBuy(i))) return; if (M.buyUpgrade(save, u.id)) { persist(); track('upgrade_buy', { id: u.id, lvl: save.ups[u.id] }); toast(u.name + ' - level ' + save.ups[u.id]); buzz(15); AUDIO.play('coin'); } else if ((save.ups[u.id] || 0) < u.max) toast('Not enough Gems'); });
+}
+function tapShop(p) {
+  const P = window.MTPlatform, native = !!(P && P.isNative);
+  if (pay) {
+    if (inRect(p, R.payOk)) { if (pay.id === 'piggy') { const n = M.breakPiggy(save); toast('+' + n + ' {gem} from the piggy bank!'); } else { M.buyProduct(save, pay.id); toast(pay.name + ': received!'); } persist(); track('purchase_sim', { id: pay.id }); buzz(30); AUDIO.play('coin'); pay = null; }
+    else if (inRect(p, R.payNo)) pay = null; return;
+  }
+  if (inRect(p, R.back)) { scene = 'menu'; return; }
+  if (inRect(p, R.restore)) {
+    if (!native) { toast('Nothing to restore in the web version'); return; }
+    P.restore().then(r => { let n = 0; if (r.vip && !save.vip) { save.vip = true; n++; } if (r.starter && !save.starter) { save.starter = true; n++; } if (n) { persist(); toast('Purchases restored!'); } else toast((r.vip || r.starter) ? 'Already up to date' : 'No purchase to restore'); }).catch(() => toast('Restore failed'));
+    return;
+  }
+  M.PRODUCTS.forEach((pr, i) => { if (!inRect(p, prodBuy(i)) || (pr.vip && save.vip) || (pr.once && save[pr.id])) return; buyProduct(pr); });
+  const py = 74 + M.PRODUCTS.length * 82;
+  if (inRect(p, { x: 252, y: py + 18, w: 84, h: 42 })) {
+    if (save.piggy < M.PIGGY_MIN) { toast('Keep playing: the piggy needs ' + M.PIGGY_MIN + ' Gems'); return; }
+    if (!native) { pay = { id: 'piggy', name: 'Piggy Bank (' + save.piggy + ' Gems)', price: M.PIGGY_PRICE }; return; }
+    P.purchase('piggy').then(r => { if (r.ok) { const n = M.breakPiggy(save); persist(); toast('+' + n + ' {gem} from the piggy bank!'); AUDIO.play('coin'); } else if (!r.cancelled) toast('Purchase not possible right now'); });
+  }
+}
+function tapQuests(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; return; }
+  const day = localDay(), q = M.questsFor(save, day);
+  q.list.forEach((it, i) => { if (inRect(p, qBtn(i))) { const r = M.claimQuest(save, day, i); if (r) { persist(); toast('+' + r + ' {gem} Gems!'); AUDIO.play('coin'); buzz(15); } } });
+  if (inRect(p, R.qBonus)) { const r = M.claimQuestBonus(save, day); if (r) { persist(); toast('Bonus +' + r + ' {gem}!'); AUDIO.play('coin'); } }
+  if (q.bonus && !q.dbl && inRect(p, R.qDbl)) startAd('questx2');
+}
+function tapAch(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; return; }
+  M.ACHS.forEach((a, i) => { if (inRect(p, aBtn(i))) { const r = M.claimAch(save, a.id); if (r) { persist(); toast(a.name + ' +' + r + ' {gem}'); AUDIO.play('coin'); buzz(20); } } });
+}
+function tapSpin(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; return; }
+  const st = M.spinStatus(save, localDay()), busy = !!spinAnim && !spinAnim.done;
+  if (busy) return;
+  if (inRect(p, R.spin) && st.free) { spinAnim = null; doSpin(true); }
+  else if (inRect(p, R.spinAd) && !st.free && st.adLeft > 0) { spinAnim = null; startAd('spin'); }
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); AUDIO.unlock(); const p = pos(e);
+  if (ad) return;
+  if (paused) { tapPause(p); return; }
+  if (scene === 'menu') return tapMenu(p);
+  if (scene === 'story') return tapStory(p);
+  if (scene === 'settings') return tapSettings(p);
+  if (scene === 'ups') return tapUps(p);
+  if (scene === 'shop') return tapShop(p);
+  if (scene === 'quests') return tapQuests(p);
+  if (scene === 'ach') return tapAch(p);
+  if (scene === 'spin') return tapSpin(p);
+  if (scene === 'classic') return CL.down(p, e);
+  if (scene === 'game') {
+    const G = game;
+    if (G.state === 'over' || G.state === 'win') { overTap(p, G, false); return; }
+    if (G.state === 'choose') { chooseTap(p, G); return; }
+    if (inRect(p, R.pause)) { paused = true; curGameWasMerge = false; return; }
+    if (inRect(p, R.bon) && (G.picked || []).length) { bonView = true; paused = true; return; }
+    if (inRect(p, BTN.summon)) { if (G.summon()) buzz(10); return; }
+    if (inRect(p, BTN.spell)) { if (G.castSpell()) { save.spellUsed = true; persist(); buzz(30); shake = 0.25; } else if (G.spellT > 0) toast('Starfall is recharging'); return; }
+    if (inRect(p, BTN.ad)) { if (G.adLeft > 0) startAd('champion'); return; }
+    if (inRect(p, BTN.speed)) { speed = speed === 1 ? 2 : 1; return; }
+    const i = slotAt(p, 32);
+    if (i >= 0 && G.units[i]) { drag = { i, x: p.x, y: p.y, over: null, sx: p.x, sy: p.y }; sel = { i, t: 2.5 }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+  }
+});
+cv.addEventListener('pointermove', e => { const p = pos(e); if (scene === 'classic') CL.move(p); else if (drag) { drag.x = p.x; drag.y = p.y; drag.over = slotAt(p, 32); } });
+function endDrag() {
+  if (scene === 'classic') { CL.up(); return; }
+  if (!drag) return; const t = slotAt(drag, 36);
+  if (t >= 0 && t !== drag.i) { const res = game.move(drag.i, t); if (res === 'merge') { buzz(25); AUDIO.play('merge'); if (!save.tut) { save.tut = true; persist(); } } else if (res) AUDIO.play('click'); sel = null; }
+  drag = null;
+}
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', () => { drag = null; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (scene === 'game' || scene === 'classic') && !ad) paused = true; });
+})();

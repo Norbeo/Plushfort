@@ -1,0 +1,32 @@
+{
+  "name": "plushfort",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sim": "node tools/sim.cjs && node tools/simmeta.cjs && node tools/simtd.cjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "cap:sync": "npm run build && npx cap sync",
+    "android": "npm run cap:sync && npx cap open android",
+    "ios": "npm run cap:sync && npx cap open ios",
+    "assets": "npx capacitor-assets generate --iconBackgroundColor \"#ffe3f0\" --splashBackgroundColor \"#ffe3f0\"",
+    "prebuild": "node tools/build-manifest.mjs",
+    "predev": "node tools/build-manifest.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@fontsource/baloo-2": "^5.2.0",
+    "@revenuecat/purchases-capacitor": "^15.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "vite": "^8.4.2"
+  }
+}

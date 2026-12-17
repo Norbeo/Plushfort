@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plushfort</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffe3f0">
+<style>
+:root{color-scheme:light}
+html,body{margin:0;height:100%;background:#ffe3f0;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Plushfort"></canvas>
+<!-- Le jeu (scripts classiques, copiés tels quels depuis public/) -->
+<script src="./game/content.js"></script>
+<script src="./game/logic.js"></script>
+<script src="./game/meta.js"></script>
+<script src="./game/td.js"></script>
+<script src="./game/audio.js"></script>
+<script src="./game/art.js"></script>
+<script src="./game/ui.js"></script>
+<script src="./game/i18n.js"></script>
+<script src="./game/render.js"></script>
+<!-- Pont avec le natif : pubs AdMob, achats RevenueCat, consentement RGPD -->
+<script type="module" src="./src/platform.js"></script>
+</body>
+</html>

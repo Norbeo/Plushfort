@@ -1,0 +1,16 @@
+# Plushfort
+
+Cute chibi merge + tower-defense game (HTML5 Canvas, Vite, Capacitor). Separate game from Meldkeep: own repo, appId `com.norbeo.plushfort`, own RevenueCat project.
+
+- **Adventure**: 10 path-defense levels, 5 difficulty tiers, merge friends on cushions, Starfall spell.
+- **Merge Rush**: 10 lane levels + merge mode, combos, blessings.
+- **Meta**: single currency (Gems), 7 upgrades, daily gift, daily missions, achievements, Lucky Spin (1 free + 3 ad spins/day), Piggy Bank, starter offer, Plush Pass (VIP).
+- Art is drawn in code and **replaced automatically** by any PNG in `public/assets/` (see `ASSETS_PROMPTS.md`).
+
+## Commands
+`npm run dev` · `npm run build` · `node tools/simtd.cjs 30 applique max` · `node tools/sim.cjs` · `node tests/shots.mjs` (needs Playwright + Chrome)
+
+## Release checklist (manual steps)
+1. **AdMob**: create the app + a rewarded unit; put the IDs in `src/platform.js` (`CONFIG.adUnits`) and the app ID in `android/app/src/main/AndroidManifest.xml`; set `testing: false`.
+2. **RevenueCat** (new project "Plushfort", not Meldkeep's): entitlement `plushfort_plush_pass`; products `plushfort_starter_squad`, `plushfort_gems_150`, `plushfort_gems_600`, `plushfort_plush_pass`, `plushfort_piggy_break` in an offering; paste the public SDK keys in `CONFIG.revenuecat`. Purchases stay disabled while keys are empty.
+3. Signing keystore for a release build (the CI workflow builds a **debug** APK).
