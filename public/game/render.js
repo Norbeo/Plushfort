@@ -515,7 +515,7 @@ function drawMenu() {
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
   crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
-  drawLogo(W / 2, 150, 0.95); text('Merge · Defend · Conquer', W / 2, 206, 16, '#f7e9c8', 'center', 800);
+  drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800);
   // gems
   pill(190, 12, 160, 30, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1456a0', 'center', 800);
   button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
