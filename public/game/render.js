@@ -500,6 +500,12 @@ function drawToasts(dt) {
 /* ============================================================
    MENUS
    ============================================================ */
+function bgKey(shift) {
+  const im = A.ext('bg_menu'); if (!im) return false;
+  ctx.drawImage(im, 0, -shift, W, H);
+  if (shift > 0) { const sh = im.height * 0.04; ctx.drawImage(im, 0, im.height - sh, im.width, sh, 0, H - shift - 1, W, shift + 1); }
+  return true;
+}
 function bgMenu(variant) {
   const th = variant || 'meadow'; bgFor(th, null, 'menu:' + th); ctx.fillStyle = 'rgba(20,10,30,0.22)'; ctx.fillRect(0, 0, W, H);
   // petits bonhommes qui sautillent en bas
@@ -513,11 +519,11 @@ function drawLogo(cx, cy, s) {
   ctx.restore();
 }
 function drawMenu() {
-  bgMenu('meadow');
+  const key = bgKey(70); if (!key) bgMenu('meadow');
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
-  crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
-  drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800);
+  if (!key) crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
+  if (key) { drawLogo(W / 2, 96, 1.0); pill(76, 150, 208, 26, '#f7e9c8'); dark('Merge · Defend · Conquer', W / 2, 163.5, 14, 'center', 800); } else { drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800); }
   // gems
   pill(190, 12, 160, 30, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1456a0', 'center', 800);
   button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
@@ -663,8 +669,8 @@ function buyProduct(pr) {
    Boucle principale
    ============================================================ */
 function drawLoading() {
-  bgMenu('meadow'); drawLogo(W / 2, 250, 1); const k = Math.min(1, loadT / 1.2);
-  bar(80, 330, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, 366, 14, 'center', 700);
+  const key = bgKey(0); if (!key) bgMenu('meadow'); drawLogo(W / 2, key ? 100 : 250, 1); const k = Math.min(1, loadT / 1.2), by = key ? 590 : 330;
+  bar(80, by, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, by + 36, 14, 'center', 700, key ? '#fff' : undefined);
 }
 let loadT = 0, fontsDone = false;
 try { Promise.all(['400'].map(w => document.fonts.load(w + ' 20px "Lilita One"'))).catch(() => {}).then(() => { fontsDone = true; }); } catch (e) { fontsDone = true; }
