@@ -520,10 +520,12 @@ function drawMenu() {
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
   if (key) { // héros aléatoires qui se promènent dans le décor
-    const ids = Object.keys(PF.DEF), pick = (x0) => ({ type: ids[(Math.random() * ids.length) | 0], lvl: [1, 3, 5, 7][(Math.random() * 4) | 0], x: x0, y: 270 + Math.random() * 40, sp: 14 + Math.random() * 14, id: (Math.random() * 90) | 0, nobadge: true, kick: 0 });
-    if (!walkers) walkers = Array.from({ length: 6 }, (_, k) => pick(-40 + k * 70 + Math.random() * 20));
+    const ids = Object.keys(PF.DEF), lvls = [1, 3, 5, 7];
+    // jamais deux fois la même classe à l'écran, ni deux fois le même niveau côte à côte
+    const pick = (x0, list, last) => { const used = new Set(list.map(u => u.type)); if (last) used.add(last.type); const free = ids.filter(t => !used.has(t)); const type = free[(Math.random() * free.length) | 0]; const near = list.reduce((a, u) => (!a || u.x < a.x) ? u : a, null); const ok = lvls.filter(l => !near || l !== near.lvl); return { type, lvl: ok[(Math.random() * ok.length) | 0], x: x0, y: 297 + Math.random() * 5, sp: 18 + Math.random() * 8, id: (Math.random() * 90) | 0, nobadge: true, kick: 0 }; };
+    if (!walkers) { walkers = []; for (let k = 0; k < 5; k++) walkers.push(pick(-30 + k * 78, walkers, null)); }
     const dtw = Math.min(0.1, Math.max(0, now - walkT)); walkT = now;
-    walkers.forEach((u, k) => { u.x += u.sp * dtw; if (u.x > W + 45) walkers[k] = pick(-45); });
+    walkers.forEach((u, k) => { u.x += u.sp * dtw; if (u.x > W + 45) { const old = walkers.splice(k, 1)[0]; walkers.splice(k, 0, pick(-45, walkers, old)); } });
     walkers.slice().sort((a, b) => a.y - b.y).forEach(u => drawDefender(u, u.x, u.y - Math.abs(Math.sin(now * 5 + u.id)) * 4, 0, 44));
   } else crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
   if (key) { drawLogo(W / 2, 96, 1.0); pill(76, 150, 208, 26, '#f7e9c8'); dark('Merge · Defend · Conquer', W / 2, 163.5, 14, 'center', 800); } else { drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800); }
