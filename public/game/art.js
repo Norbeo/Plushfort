@@ -18,11 +18,11 @@ function tryLoad(name) {
   const im = new Image();
   im.onload = () => { ext[name] = im; for (const k of Object.keys(cache)) if (k.indexOf(name.replace(/\.(png|jpg)$/, '')) === 0) delete cache[k]; pending--; };
   im.onerror = () => { pending--; };
-  im.src = 'assets/' + name;
+  im.src = 'assets/' + name + '?v=' + (root.__BUILD || '');
 }
 function init() {            // charge la liste des images présentes (public/assets/manifest.json, générée au build)
   pending++;
-  fetch('assets/manifest.json').then(r => r.ok ? r.json() : []).catch(() => []).then(list => { (list || []).forEach(tryLoad); pending--; });
+  fetch('assets/manifest.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => { (list || []).forEach(tryLoad); pending--; });
 }
 const loading = () => pending > 0;
 function extImg(base) { return ext[base + '.png'] || ext[base + '.jpg'] || null; }
