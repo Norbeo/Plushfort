@@ -238,9 +238,8 @@ function drawTDScene() {
   const s0 = (() => { let d0 = 0; for (; d0 < m.total; d0 += 6) { const q = m.at(d0); if (q.x > 14 && q.x < W - 14 && q.y > 68 && q.y < H - 60) break; } return m.at(d0); })();
   const pl = 0.5 + 0.5 * Math.sin(now * 4);
   ctx.save(); ctx.translate(s0.x, s0.y); const gr = ctx.createRadialGradient(0, 0, 3, 0, 0, 26 + pl * 5); gr.addColorStop(0, 'rgba(255,90,140,0.75)'); gr.addColorStop(1, 'rgba(255,90,140,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 26 + pl * 5, 0, TAU); ctx.fill(); ctx.restore();
-  const gimg = A.ext('gate'); const e = m.end;
-  if (gimg) sprite(gimg, e[0], e[1] - 12, 70);
-  else { const gx = e[0], gy = e[1]; ctx.save(); ctx.translate(gx, gy); rr(-24, -34, 48, 40, 8); ctx.fillStyle = '#b9a98c'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke(); for (const x of [-24, -8, 8]) { rr(x, -44, 16, 14, 4); ctx.fillStyle = '#b9a98c'; ctx.fill(); ctx.stroke(); } rr(-9, -18, 18, 24, 9); ctx.fillStyle = '#6a4a2a'; ctx.fill(); ctx.stroke(); icon('heart', 0, -30, 14); ctx.restore(); }
+  const e = m.end, gf = game.wall / game.wallMax, gimg = A.ext('gate' + (gf > 0.6 ? 1 : gf > 0.25 ? 2 : 3));
+  if (gimg) sprite(gimg, e[0], e[1] - 12, 78 + (game.leakT > 0 ? 3 : 0));
   // emplacements
   const hint = (!save.tut && game.level.id === 1) ? mergePairTD() : null;
   game.map.slots.forEach((s, i) => {
