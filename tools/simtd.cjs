@@ -5,7 +5,7 @@ function load(rel, ctx) { vm.runInContext(fs.readFileSync(path.join(__dirname, r
 const ctx = { console, Math }; ctx.globalThis = ctx; ctx.window = ctx; ctx.module = { exports: {} }; vm.createContext(ctx);
 ['../public/game/content.js', '../public/game/logic.js', '../public/game/meta.js', '../public/game/td.js'].forEach(f => load(f, ctx));
 const { TDGame, LEVELS, INFINITE, buildMap, MAPDEFS } = ctx.TD, M = ctx.MTMeta;
-const maps = MAPDEFS.map(d => buildMap(d.path, { roadHalf: 19, slots: 14 }));
+const maps = MAPDEFS.map(d => buildMap(d.path, { roadHalf: 17, slots: 14 }));
 function bot(g, skill) {
   if (g.state === 'choose') { g.choose(Math.floor(g.rng() * g.choices.length)); return; }
   if (g.state !== 'play') return;
@@ -26,9 +26,10 @@ function play(level, mi, seed, skill, save, tier) {
   let t = 0; while ((g.state === 'play' || g.state === 'choose') && t < 4000) { bot(g, skill); for (let i = 0; i < 5; i++) { g.update(0.1); g.events.length = 0; } t += 0.5; }
   return { state: g.state, wave: g.wave, stars: g.stars, kills: g.kills };
 }
-const N = +process.argv[2] || 30, skill = process.argv[3] || 'applique', maxUp = process.argv[4] === 'max', tierArg = +process.argv[5] || 0;
-const save = M.defaultSave(); if (maxUp) M.UPGRADES.forEach(u => { save.ups[u.id] = u.max; });
-console.log(`Adventure — bot ${skill}, upgrades ${maxUp ? 'MAX' : 'none'}, tier ${tierArg} (${N} runs/level)`);
+const N = +process.argv[2] || 30, skill = process.argv[3] || 'applique', upMode = process.argv[4] || 'none', maxUp = upMode === 'max', tierArg = +process.argv[5] || 0;
+const save = M.defaultSave(); if (upMode === 'max') M.UPGRADES.forEach(u => { save.ups[u.id] = u.max; }); if (upMode === 'mid') M.UPGRADES.forEach(u => { save.ups[u.id] = Math.floor(u.max / 2); });
+if (process.env.DIFF) process.env.DIFF.split(',').forEach(kv => { const [i, d] = kv.split(':'); LEVELS[i - 1].diff = +d; });
+console.log(`Adventure — bot ${skill}, upgrades ${upMode}, tier ${tierArg} (${N} runs/level)`);
 for (const L of LEVELS) {
   const res = []; for (let s = 1; s <= N; s++) res.push(play(L, L.id - 1, s, skill, save, tierArg));
   const w = res.filter(r => r.state === 'win').length, st = [0, 0, 0, 0]; res.forEach(r => st[r.stars || 0]++);

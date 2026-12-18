@@ -24,6 +24,7 @@ Object.assign(root.PFI18N.FR, {
   'Piggy Bank': 'Tirelire', '§ / § Gems inside': '§ / § gemmes dedans', 'Min §': 'Min §', 'Wave § / §': 'Vague § / §', '§ monsters defeated - § merges': '§ monstres vaincus - § fusions',
   'Finish all § for a bonus +§ Gems': 'Termine les § pour un bonus de +§ gemmes', 'Rare defender discovered!': 'Défenseur rare découvert !',
   'Gate': 'Porte', 'Wall': 'Mur', 'Gems': 'Gemmes', 'Coins': 'Pièces', 'Level §': 'Niveau §', 'Lv §': 'Niv. §', 'Max': 'Max', 'MAX': 'MAX', 'Free': 'Gratuit', 'Tutorial': 'Tutoriel', 'Tap to continue': 'Touche pour continuer', 'Tap to start': 'Touche pour commencer',
+  'Retry stronger': 'Réessayer en plus fort', 'Ad: +30% damage, +40 coins': 'Pub : +30 % de dégâts, +40 pièces',
   // Roue
   'Your free spin is ready!': 'Ton tour gratuit est prêt !', 'Free Spin!': 'Tour gratuit !', 'Free spin used': 'Tour gratuit utilisé', 'Spin with an ad': 'Tourner avec une pub',
   'Watch an ad for another spin (§ left today)': 'Regarde une pub pour un autre tour (§ restants aujourd\'hui)', 'Come back tomorrow for a free spin!': 'Reviens demain pour un tour gratuit !',

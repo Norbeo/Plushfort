@@ -14,3 +14,6 @@ Cute chibi merge + tower-defense game (HTML5 Canvas, Vite, Capacitor). Separate 
 1. **AdMob**: create the app + a rewarded unit; put the IDs in `src/platform.js` (`CONFIG.adUnits`) and the app ID in `android/app/src/main/AndroidManifest.xml`; set `testing: false`.
 2. **RevenueCat** (new project "Plushfort", not Meldkeep's): entitlement `plushfort_plush_pass`; products `plushfort_starter_squad`, `plushfort_gems_150`, `plushfort_gems_600`, `plushfort_plush_pass`, `plushfort_piggy_break` in an offering; paste the public SDK keys in `CONFIG.revenuecat`. Purchases stay disabled while keys are empty.
 3. Signing keystore for a release build (the CI workflow builds a **debug** APK).
+
+## Analytics (optional)
+Events (`run_start`, `run_end`, `ad_start`, `ad_reward`, `boost_used`, `spin`…) are kept in `localStorage` (`plushfort_ev`, 300 max). To collect them, set `window.PF_ANALYTICS_URL` (e.g. in `index.html`) to an HTTPS endpoint of yours: batches `{app, uid, events}` are sent with `sendBeacon` at each run end. Nothing is sent while the URL is empty.

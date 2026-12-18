@@ -28,7 +28,20 @@ function loadRaw() { try { const r = localStorage.getItem(KEY); if (r) return JS
 let save = M.sanitize(loadRaw());
 function buzz(ms) { try { save.set.vib && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
-function track(name, props) { (window.__pfEvents = window.__pfEvents || []).push({ t: Date.now(), name, props: props || {} }); }
+function track(name, props) {
+  const ev = { t: Date.now(), name, props: props || {} };
+  (window.__pfEvents = window.__pfEvents || []).push(ev);
+  try { // file persistante (300 max), envoyée par lots si window.PF_ANALYTICS_URL est défini (voir README)
+    const q = JSON.parse(localStorage.getItem('plushfort_ev') || '[]'); q.push(ev); while (q.length > 300) q.shift();
+    const url = window.PF_ANALYTICS_URL;
+    if (url && (q.length >= 15 || name === 'run_end')) {
+      let id = localStorage.getItem('plushfort_uid'); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('plushfort_uid', id); }
+      const body = JSON.stringify({ app: 'plushfort', uid: id, events: q });
+      if (navigator.sendBeacon && navigator.sendBeacon(url, body)) { localStorage.setItem('plushfort_ev', '[]'); return; }
+    }
+    localStorage.setItem('plushfort_ev', JSON.stringify(q));
+  } catch (e) {}
+}
 function localDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 const tr = s => (window.PFI18N && window.PFI18N.t) ? window.PFI18N.t(s) : s;
 
@@ -116,6 +129,7 @@ function newGame(level) {
   const mi = L.infinite ? Math.floor(Math.random() * MAPDEFS.length) : Math.min(MAPDEFS.length - 1, L.id - 1);
   game = new TDGame({ level: L, map: mapFor(mi) }); game.mapIdx = mi;
   game.spdMul = Math.max(0.45, Math.min(1.05, game.map.total / 1600)); M.applyMeta(game, save); game.tier = selTier; game.hpMul = DIFFS[selTier].hp;
+  if (save.boost) { save.boost = false; persist(); game.mods.dmg *= 1.3; game.gold += 40; game._boosted = true; track('boost_used', { level: L.id }); }
   scene = 'game'; track('run_start', { level: L.id, runs: save.runs, vip: save.vip });
 }
 function afterRun(G, won) {
@@ -182,6 +196,7 @@ function grantAd(k) {
   else if (k === 'reroll') G.reroll();
   else if (k === 'questx2') { const r = M.questDouble(save, localDay()); if (r) { persist(); toast('+' + r + ' {gem} Gems!'); } }
   else if (k === 'double') { if (!G._doubled) { G._doubled = true; save.gems += G._paid; G._paid *= 2; persist(); } }
+  else if (k === 'boost') { save.boost = true; persist(); const lv = curG().level; if (lv && scene === 'game') newGame(lv); }
   else if (k === 'spin') doSpin(false);
   buzz(20);
 }
@@ -456,6 +471,7 @@ function drawOver(G, merge) {
   const nextOK = won && lvl && SL().find(l => l.id === lvl.id + 1);
   if (nextOK) button(R.next, 'Next level', null, true, 'green');
   else if (!won && !G.revived && !G._doubled) button(R.revive, 'Keep going', 'Gate healed - monsters cleared', true, 'green');
+  else if (!won && !merge && lvl && (G.revived || G._doubled)) button(R.revive, 'Retry stronger', 'Ad: +30% damage, +40 coins', true, 'green');
   if (!G._doubled && gain > 0) button(R.dbl, 'Double the Gems', '+' + gain + ' {gem}', true, 'yellow');
   button(R.retry, 'Retry', null, true, 'pink'); button(R.home, lvl ? 'Map' : 'Menu', null, true, 'purple');
 }
@@ -463,6 +479,7 @@ function overTap(p, G, merge) {
   const won = merge ? G.won : G.state === 'win', lvl = G.level;
   const starter = lvl ? () => { storyMode = merge ? 'merge' : 'td'; selLevel = lvl.id - 1; scene = 'story'; } : () => { scene = 'menu'; };
   if (!won && !G.revived && !G._doubled && inRect(p, R.revive)) { startAd('revive'); return; }
+  if (!won && !merge && lvl && (G.revived || G._doubled) && inRect(p, R.revive)) { startAd('boost'); return; }
   if (!G._doubled && (G._paid || 0) > 0 && inRect(p, R.dbl)) { startAd('double'); return; }
   const nx = won && lvl && SL().find(l => l.id === lvl.id + 1);
   if (nx && inRect(p, R.next)) { selLevel = nx.id - 1; selTier = 0; merge ? (CL.start(nx), scene = 'classic') : newGame(nx); return; }
