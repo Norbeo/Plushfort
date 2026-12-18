@@ -5,7 +5,7 @@ Cute chibi merge + tower-defense game (HTML5 Canvas, Vite, Capacitor). Separate 
 - **Adventure**: 10 path-defense levels, 5 difficulty tiers, merge friends on cushions, Starfall spell.
 - **Merge Rush**: 10 lane levels + merge mode, combos, blessings.
 - **Meta**: single currency (Gems), 7 upgrades, daily gift, daily missions, achievements, Lucky Spin (1 free + 3 ad spins/day), Piggy Bank, starter offer, Plush Pass (VIP).
-- Art is drawn in code and **replaced automatically** by any PNG in `public/assets/` (see `ASSETS_PROMPTS.md`).
+- Art: Canva illustrations in `public/assets/` (heroes `<id><rank>.png`, monsters `m_<id>.png`, icons `ic_<name>.png`, backgrounds `bg_<theme>.jpg`, `logo.png`, `slot.png`, `road.png`, `wheel.png`). Only a few small UI icons are still drawn in code.
 
 ## Commands
 `npm run dev` · `npm run build` · `node tools/simtd.cjs 30 applique max` · `node tools/sim.cjs` · `node tests/shots.mjs` (needs Playwright + Chrome)
