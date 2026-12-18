@@ -204,6 +204,11 @@ function spinFinish() {
    DESSIN DES SCÈNES DE JEU
    ============================================================ */
 function bgFor(theme, map, key) { const b = A.background(theme, map, key); ctx.drawImage(b.img, 0, 0, W, H); const v = ctx.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 420); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,6,20,0.38)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
+function drawShot(type, x0, y0, x, y, lvl, alpha) {
+  const im = A.ext('pj_' + ({ bunny: 'arrow', kitty: 'magic', pup: 'lance', fox: 'fire', penguin: 'ice', panda: 'holy' }[type] || 'arrow')); if (!im) return;
+  const w = 26 + lvl * 1.6, h = w * im.height / im.width, a = Math.atan2(y - y0, x - x0) || 0;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(im, -w * 0.75, -h / 2, w, h); ctx.restore();
+}
 function sprite(im, cx, cy, h, flash) {
   const w = im.width * h / im.height;
   if (flash) { ctx.save(); ctx.filter = 'brightness(1.8) saturate(0.6)'; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore(); } else ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
@@ -282,8 +287,7 @@ function drawFxTD() {
     const k = Math.max(0, f.t / f.life);
     if (f.k === 'shot') {
       const s = game.map.slots[f.slot]; if (!s) continue; const T = PF.DEF[f.type]; const x = s.x + (f.tx - s.x) * Math.min(1, k * 2.2), y = s.y - 14 + (f.ty - 14 - s.y + 14) * Math.min(1, k * 2.2);
-      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.strokeStyle = T.color; ctx.lineWidth = 3 + f.lvl * 0.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x + (x - s.x) * 0.6, s.y - 14 + (y - s.y + 14) * 0.6); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4 + f.lvl * 0.35, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = T.color; ctx.stroke(); ctx.restore();
+      drawShot(f.type, s.x, s.y - 14, x, y, f.lvl, 1 - k * 0.6);
     } else if (f.k === 'merge') {
       const s = game.map.slots[f.slot]; if (!s) continue; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(s.x, s.y - 10, 18 + k * 36, 0, TAU); ctx.stroke(); ctx.restore();
       if (f.t < 0.03) burst(s.x, s.y - 14, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4);
@@ -392,7 +396,7 @@ const CL = (function () {
   }
   function fxMerge() {
     for (const f of G.fx) { const k = f.t / f.life;
-      if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; ctx.save(); ctx.globalAlpha = 1 - k * 0.5; ctx.strokeStyle = T.color; ctx.lineWidth = 3 + f.lvl * 0.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x + (x - p.x) * 0.55, p.y + (y - p.y) * 0.55); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4 + f.lvl * 0.3, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = T.color; ctx.stroke(); ctx.restore(); }
+      if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; drawShot(f.type, p.x, p.y, x, y, f.lvl, 1 - k * 0.5); }
       else if (f.k === 'merge') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(p.x, p.y, 16 + k * 34, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) burst(p.x, p.y, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4); }
       else if (f.k === 'pop') { const x = f.c * CW + CW / 2, y = LANE_Y + f.y; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 10, 8 + k * 20, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) { burst(x, y - 10, 6, ['#fff', '#ffe27a', '#ff9ac8'], 80, 0.5, 3); AUDIO.play('kill'); } }
       else if (f.k === 'combo') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; text('+' + f.b + ' {coin}', p.x, p.y - 26 - k * 30, 15, '#ffd84d', 'center', 800); ctx.restore(); }
