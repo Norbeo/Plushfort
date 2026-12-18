@@ -219,6 +219,7 @@ function drawDefender(u, cx, cy, lift, sz) {
   const im = A.defender(u.type, u.lvl);
   ctx.save(); ctx.translate(cx, cy - lift - sz * 0.42 + bob); ctx.scale(1 / Math.sqrt(k), k);
   sprite(im, 0, 0, sz); ctx.restore();
+  if (u.nobadge) return;
   const bx = cx + sz * 0.3, by = cy - 6;                                       // pastille de niveau
   ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, TAU); ctx.fillStyle = T.color; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
   text(String(u.lvl), bx, by + 0.5, 11.5, '#fff', 'center', 800);
@@ -518,12 +519,17 @@ function drawLogo(cx, cy, s) {
   [...word].forEach((ch, i) => { const y = Math.sin(now * 2.4 + i * 0.7) * 3; ctx.lineJoin = 'round'; ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y + 4); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y); ctx.lineWidth = 3; ctx.strokeStyle = '#8a2410'; ctx.strokeText(ch, x, y + 1); ctx.fillStyle = cols[i % cols.length]; ctx.fillText(ch, x, y); x += ws[i]; });
   ctx.restore();
 }
+let walkers = null, walkT = 0;
 function drawMenu() {
   const key = bgKey(0); if (!key) bgMenu('meadow');
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
-  if (key) { // héros qui se promènent dans le décor
-    crew.forEach((id, i) => { const sp = 14 + (i % 3) * 5, span = W + 90, x = (((now * sp + i * 70) % span) + span) % span - 45, y = 285 + (i % 2) * 14 - Math.abs(Math.sin(now * 5 + i * 1.7)) * 4; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y, 0, 44); });
+  if (key) { // héros aléatoires qui se promènent dans le décor
+    const ids = Object.keys(PF.DEF), pick = (x0) => ({ type: ids[(Math.random() * ids.length) | 0], lvl: [1, 3, 5, 7][(Math.random() * 4) | 0], x: x0, y: 270 + Math.random() * 40, sp: 14 + Math.random() * 14, id: (Math.random() * 90) | 0, nobadge: true, kick: 0 });
+    if (!walkers) walkers = Array.from({ length: 6 }, (_, k) => pick(-40 + k * 70 + Math.random() * 20));
+    const dtw = Math.min(0.1, Math.max(0, now - walkT)); walkT = now;
+    walkers.forEach((u, k) => { u.x += u.sp * dtw; if (u.x > W + 45) walkers[k] = pick(-45); });
+    walkers.slice().sort((a, b) => a.y - b.y).forEach(u => drawDefender(u, u.x, u.y - Math.abs(Math.sin(now * 5 + u.id)) * 4, 0, 44));
   } else crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
   if (key) { drawLogo(W / 2, 96, 1.0); pill(76, 150, 208, 26, '#f7e9c8'); dark('Merge · Defend · Conquer', W / 2, 163.5, 14, 'center', 800); } else { drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800); }
   // gems
