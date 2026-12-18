@@ -73,15 +73,7 @@ function sparkle(g, x, y, r, col) { g.fillStyle = col || '#fff'; g.beginPath(); 
 function drawIcon(name) {
   const c = mk(64, 64), g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
   switch (name) {
-    case 'star_off': star(g, 32, 34, 27, '#d9cfe0', '#a595b5'); break;
-    case 'sound': poly(g, [[8, 24], [20, 24], [34, 10], [34, 54], [20, 40], [8, 40]], '#ffb347', OUT, 4); g.beginPath(); g.arc(34, 32, 11, -0.9, 0.9); g.moveTo(34 + 20 * Math.cos(-0.9), 32 + 20 * Math.sin(-0.9)); g.arc(34, 32, 20, -0.9, 0.9); g.lineWidth = 4; g.strokeStyle = OUT; g.stroke(); break;
-    case 'note': ell(g, 20, 48, 10, 8, '#ff7eb6', OUT, 3.5); ell(g, 46, 42, 10, 8, '#ff7eb6', OUT, 3.5); g.beginPath(); g.moveTo(28, 46); g.lineTo(28, 12); g.lineTo(54, 6); g.lineTo(54, 40); g.lineWidth = 5; g.strokeStyle = OUT; g.stroke(); break;
-    case 'vib': rrect(g, 20, 8, 24, 48, 7, '#9be7ff', OUT, 4); ell(g, 32, 48, 3, 3, OUT, false); g.beginPath(); g.moveTo(10, 22); g.lineTo(5, 32); g.lineTo(10, 42); g.moveTo(54, 22); g.lineTo(59, 32); g.lineTo(54, 42); g.lineWidth = 4; g.strokeStyle = OUT; g.stroke(); break;
-    case 'trash': rrect(g, 14, 20, 36, 38, 6, '#ff8f8f', OUT, 4); rrect(g, 8, 10, 48, 10, 4, '#ffb5b5', OUT, 4); g.beginPath(); g.moveTo(24, 28); g.lineTo(24, 50); g.moveTo(32, 28); g.lineTo(32, 50); g.moveTo(40, 28); g.lineTo(40, 50); g.lineWidth = 3; g.strokeStyle = OUT; g.stroke(); break;
     case 'wheel': ell(g, 32, 32, 26, 26, '#fff', OUT, 4); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(32, 32); g.arc(32, 32, 24, i * Math.PI / 3, (i + 1) * Math.PI / 3); g.closePath(); g.fillStyle = i % 2 ? '#ff7eb6' : '#ffd84d'; g.fill(); } ell(g, 32, 32, 26, 26, null, OUT, 4); ell(g, 32, 32, 6, 6, '#fff', OUT, 3); break;
-    case 'check': g.beginPath(); g.moveTo(12, 34); g.lineTo(26, 48); g.lineTo(52, 16); g.lineWidth = 9; g.strokeStyle = OUT; g.stroke(); g.lineWidth = 5; g.strokeStyle = '#7bd88f'; g.stroke(); break;
-    case 'skull': ell(g, 32, 28, 22, 20, '#fff', OUT, 4); rrect(g, 22, 40, 20, 14, 4, '#fff', OUT, 3.5); ell(g, 24, 28, 5, 6, OUT, false); ell(g, 40, 28, 5, 6, OUT, false); break;
-    case 'fire': poly(g, [[32, 6], [48, 28], [52, 44], [32, 58], [12, 44], [16, 28], [24, 36]], '#ff9a2e', OUT, 4); ell(g, 32, 46, 9, 10, '#ffe27a', false); break;
     default: ell(g, 32, 32, 20, 20, '#ddd', OUT, 4);
   }
   return c;
