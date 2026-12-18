@@ -512,12 +512,7 @@ function bgMenu(variant) {
   // petits bonhommes qui sautillent en bas
 }
 function drawLogo(cx, cy, s) {
-  const im = A.ext('logo'); if (im) { const w = 300 * s, h = im.height * w / im.width; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
-  const word = 'Plushfort', cols = ['#ffd84a', '#ffc02e', '#ffa82e', '#ff8f2e', '#ffa82e', '#ffc02e', '#ffd84a', '#ffc02e', '#ffa82e'];
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.font = '800 56px ' + UI.FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const ws = [...word].map(ch => ctx.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0); let x = -tot / 2;
-  [...word].forEach((ch, i) => { const y = Math.sin(now * 2.4 + i * 0.7) * 3; ctx.lineJoin = 'round'; ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y + 4); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(ch, x, y); ctx.lineWidth = 3; ctx.strokeStyle = '#8a2410'; ctx.strokeText(ch, x, y + 1); ctx.fillStyle = cols[i % cols.length]; ctx.fillText(ch, x, y); x += ws[i]; });
-  ctx.restore();
+  const im = A.ext('logo'); if (!im) return; const w = 300 * s, h = im.height * w / im.width; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
 }
 let walkers = null, walkT = 0;
 function drawMenu() {
@@ -677,8 +672,8 @@ function buyProduct(pr) {
    Boucle principale
    ============================================================ */
 function drawLoading() {
-  const key = bgKey(0, 'bg_loading'); if (!key) bgMenu('meadow'); drawLogo(W / 2, key ? 100 : 250, 1); const k = Math.min(1, loadT / 1.2), by = key ? 590 : 330;
-  bar(80, by, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, by + 36, 14, 'center', 700, key ? '#fff' : undefined);
+  const key = bgKey(0, 'bg_loading'); if (!key) { ctx.fillStyle = '#8fd0ff'; ctx.fillRect(0, 0, W, H); } else drawLogo(W / 2, 100, 1); const k = Math.min(1, loadT / 1.2), by = 590;
+  bar(80, by, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, by + 36, 14, 'center', 700, key ? '#fff' : '#2a1810');
 }
 let loadT = 0, fontsDone = false;
 try { Promise.all(['400'].map(w => document.fonts.load(w + ' 20px "Lilita One"'))).catch(() => {}).then(() => { fontsDone = true; }); } catch (e) { fontsDone = true; }
