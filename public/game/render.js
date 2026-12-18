@@ -58,7 +58,7 @@ const dtOf = L => Math.max(save.dt[dtKey(L)] || 0, (SP()[L.id] || 0) > 0 ? 1 : 0
 const tierOK = (L, t) => t === 0 ? unlocked(L.id) : ((SP()[L.id] || 0) > 0 && dtOf(L) >= t);
 
 const mapCache = {};
-function mapFor(i) { return mapCache[i] || (mapCache[i] = buildMap(MAPDEFS[i].path, { roadHalf: 19, slots: 14 })); }
+function mapFor(i) { return mapCache[i] || (mapCache[i] = buildMap(MAPDEFS[i].path, { roadHalf: 17, slots: 14, clear: MAPDEFS[i].clear })); }
 
 /* ---------- Rectangles d'interface ---------- */
 const BTN = { summon: { x: 10, y: 576, w: 160, h: 54 }, spell: { x: 176, y: 576, w: 56, h: 54 }, ad: { x: 238, y: 576, w: 62, h: 54 }, speed: { x: 306, y: 576, w: 44, h: 54 } };
@@ -247,7 +247,7 @@ function drawTDScene() {
     const free = !game.units[i], hot = drag && drag.over === i;
     ctx.save(); ctx.translate(s.x, s.y);
     const simg = A.ext('slot');
-    if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 31, 26, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; { const sh = 62 * simg.height / simg.width; ctx.drawImage(simg, -31, -sh / 2 + 4, 62, sh); } ctx.globalAlpha = 1; } else {
+    if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 26, 21, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; { const sh = 48 * simg.height / simg.width; ctx.drawImage(simg, -24, -sh / 2 + 4, 48, sh); } ctx.globalAlpha = 1; } else {
     ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffd84a' : (free ? 'rgba(247,233,200,0.55)' : 'rgba(247,233,200,0.9)'); ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = hot ? '#f0a30f' : '#2a1810'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(42,24,16,0.55)'; ctx.stroke(); ctx.setLineDash([]); }
     if (hint && (hint[0] === i || hint[1] === i)) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); ctx.beginPath(); ctx.ellipse(0, 2, 29, 25, 0, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
@@ -522,7 +522,7 @@ function drawMenu() {
   if (key) { // héros aléatoires qui se promènent dans le décor
     const ids = Object.keys(PF.DEF), lvls = [1, 3, 5, 7];
     // jamais deux fois la même classe à l'écran, ni deux fois le même niveau côte à côte
-    const pick = (x0, list, last) => { const used = new Set(list.map(u => u.type)); if (last) used.add(last.type); const free = ids.filter(t => !used.has(t)); const type = free[(Math.random() * free.length) | 0]; const near = list.reduce((a, u) => (!a || u.x < a.x) ? u : a, null); const ok = lvls.filter(l => !near || l !== near.lvl); return { type, lvl: ok[(Math.random() * ok.length) | 0], x: x0, y: 297 + Math.random() * 5, sp: 18 + Math.random() * 8, id: (Math.random() * 90) | 0, nobadge: true, kick: 0 }; };
+    const pick = (x0, list, last) => { const used = new Set(list.map(u => u.type)); if (last) used.add(last.type); const free = ids.filter(t => !used.has(t)); const type = free[(Math.random() * free.length) | 0]; const near = list.reduce((a, u) => (!a || u.x < a.x) ? u : a, null); const ok = lvls.filter(l => !near || l !== near.lvl); return { type, lvl: ok[(Math.random() * ok.length) | 0], x: x0, y: 297 + Math.random() * 5, sp: 22, id: (Math.random() * 90) | 0, nobadge: true, kick: 0 }; };
     if (!walkers) { walkers = []; for (let k = 0; k < 5; k++) walkers.push(pick(-30 + k * 78, walkers, null)); }
     const dtw = Math.min(0.1, Math.max(0, now - walkT)); walkT = now;
     walkers.forEach((u, k) => { u.x += u.sp * dtw; if (u.x > W + 45) { const old = walkers.splice(k, 1)[0]; walkers.splice(k, 0, pick(-45, walkers, old)); } });

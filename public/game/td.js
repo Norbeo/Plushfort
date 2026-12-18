@@ -53,23 +53,18 @@ function buildMap(path, opts) {
   else {
     const samples = []; for (let d = 0; d <= total; d += 10) { const p = map.at(d); samples.push(p); }
     const distPath = (x, y) => { let m = 1e9; for (const s of samples) { const q = Math.hypot(s.x - x, s.y - y); if (q < m) m = q; } return m; };
-    const cand = [], off = roadHalf + 20, b = opts.bounds || { x0: 26, x1: W - 26, y0: 74, y1: H - 92 };
-    for (let d = 0; d <= total; d += 14) {
-      const p = map.at(d);
-      for (const sgn of [-1, 1]) {
-        const x = p.x + Math.cos(p.ang + sgn * Math.PI / 2) * off, y = p.y + Math.sin(p.ang + sgn * Math.PI / 2) * off;
-        if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
-        if (distPath(x, y) < roadHalf + 15) continue;
-        if ((opts.avoid || []).some(r => x > r[0] - 22 && x < r[2] + 22 && y > r[1] - 22 && y < r[3] + 22)) continue;
-        let q = 0; for (const s of samples) if (Math.hypot(s.x - x, s.y - y) < 100) q++;
-        cand.push({ x, y, q });
-      }
+    const cand = [], b = opts.bounds || { x0: 26, x1: W - 26, y0: 74, y1: H - 92 }, clear = roadHalf + (opts.clear || 28);   // un socle ne touche jamais la route
+    for (let x = b.x0; x <= b.x1; x += 6) for (let y = b.y0; y <= b.y1; y += 6) {
+      if (distPath(x, y) < clear) continue;
+      if ((opts.avoid || []).some(r => x > r[0] - 22 && x < r[2] + 22 && y > r[1] - 22 && y < r[3] + 22)) continue;
+      let q = 0, dm = 1e9; for (const s of samples) { const dd = Math.hypot(s.x - x, s.y - y); if (dd < 100) q++; if (dd < dm) dm = dd; }
+      cand.push({ x, y, q: q - Math.max(0, dm - clear - 6) * 0.6 });   // près de la route, mais pas collé
     }
     cand.sort((a, c) => c.q - a.q);
     const slots = [];
     for (const c of cand) {
       if (slots.length >= nSlots) break;
-      if (slots.every(s => Math.hypot(s.x - c.x, s.y - c.y) >= (opts.gap || 50))) slots.push({ x: c.x, y: c.y });
+      if (slots.every(s => Math.hypot(s.x - c.x, s.y - c.y) >= (opts.gap || 52))) slots.push({ x: c.x, y: c.y });
     }
     map.slots = slots;
   }
@@ -83,7 +78,7 @@ const SPIRAL_PATH = [[-20, 92], [326, 92], [326, 500], [34, 500], [34, 176], [25
 
 /* ---------- Dix cartes dessinées en code (le décor est peint par-dessus, la route est tracée par le jeu) ---------- */
 const MAPDEFS = [
-  { id: 'meadow', path: SPIRAL_PATH },
+  { id: 'meadow', path: SPIRAL_PATH, clear: 25 },
   { id: 'forest', path: [[-20, 96], [304, 96], [304, 196], [56, 196], [56, 296], [304, 296], [304, 396], [56, 396], [56, 492], [180, 492], [180, 534]] },
   { id: 'autumn', path: [[-20, 480], [96, 480], [96, 360], [270, 360], [270, 470], [330, 470], [330, 200], [190, 200], [190, 110], [70, 110], [70, 250], [150, 250]] },
   { id: 'sky',    path: [[380, 120], [250, 120], [250, 230], [100, 230], [100, 120], [30, 120], [30, 420], [180, 420], [180, 330], [300, 330], [300, 500], [180, 500]] },
