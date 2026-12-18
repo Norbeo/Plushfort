@@ -500,8 +500,8 @@ function drawToasts(dt) {
 /* ============================================================
    MENUS
    ============================================================ */
-function bgKey(shift) {
-  const im = A.ext('bg_menu'); if (!im) return false;
+function bgKey(shift, name) {
+  const im = A.ext(name || 'bg_menu'); if (!im) return false;
   ctx.drawImage(im, 0, -shift, W, H);
   if (shift > 0) { const sh = im.height * 0.04; ctx.drawImage(im, 0, im.height - sh, im.width, sh, 0, H - shift - 1, W, shift + 1); }
   return true;
@@ -519,10 +519,12 @@ function drawLogo(cx, cy, s) {
   ctx.restore();
 }
 function drawMenu() {
-  const key = bgKey(70); if (!key) bgMenu('meadow');
+  const key = bgKey(0); if (!key) bgMenu('meadow');
   // personnages décoratifs
   const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
-  if (!key) crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
+  if (key) { // héros qui se promènent dans le décor
+    crew.forEach((id, i) => { const sp = 14 + (i % 3) * 5, span = W + 90, x = (((now * sp + i * 70) % span) + span) % span - 45, y = 285 + (i % 2) * 14 - Math.abs(Math.sin(now * 5 + i * 1.7)) * 4; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y, 0, 44); });
+  } else crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
   if (key) { drawLogo(W / 2, 96, 1.0); pill(76, 150, 208, 26, '#f7e9c8'); dark('Merge · Defend · Conquer', W / 2, 163.5, 14, 'center', 800); } else { drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800); }
   // gems
   pill(190, 12, 160, 30, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1456a0', 'center', 800);
@@ -669,7 +671,7 @@ function buyProduct(pr) {
    Boucle principale
    ============================================================ */
 function drawLoading() {
-  const key = bgKey(0); if (!key) bgMenu('meadow'); drawLogo(W / 2, key ? 100 : 250, 1); const k = Math.min(1, loadT / 1.2), by = key ? 590 : 330;
+  const key = bgKey(0, 'bg_loading'); if (!key) bgMenu('meadow'); drawLogo(W / 2, key ? 100 : 250, 1); const k = Math.min(1, loadT / 1.2), by = key ? 590 : 330;
   bar(80, by, 200, 16, k, '#e8336f'); dark('Fluffing the cushions...', W / 2, by + 36, 14, 'center', 700, key ? '#fff' : undefined);
 }
 let loadT = 0, fontsDone = false;
