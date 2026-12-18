@@ -566,7 +566,7 @@ function drawStory() {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#2a1810'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#d9b985'; ctx.stroke(); ctx.restore();
   list.forEach((l, i) => {
     const n = nodePos(i), ok = unlocked(l.id), st = SP()[l.id] || 0, on = selLevel === i; const r = on ? 24 : 20;
-    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, TAU); ctx.fillStyle = !ok ? '#d9cfe0' : st ? '#8ee59a' : '#ffbf2e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = on ? '#ff3b6b' : INK; ctx.stroke();
+    if (on) { ctx.beginPath(); ctx.arc(n.x, n.y, r + 5, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); } { const nim = A.ext(!ok ? 'node_locked' : st ? 'node_done' : (l.boss || l.miniboss) ? 'node_boss' : 'node_open'); if (nim) ctx.drawImage(nim, n.x - r - 3, n.y - r - 3, 2 * r + 6, 2 * r + 6); }
     if (ok) text(String(l.id), n.x, n.y + 1, 19, '#fff', 'center', 800); else icon('lock', n.x, n.y, 22);
     if (l.boss || l.miniboss) icon('crown', n.x + 19, n.y - 17, 18);
     if (st) for (let k = 0; k < 3; k++) icon(k < st ? 'star' : 'star_off', n.x - 12 + k * 12, n.y + 28, 13);
