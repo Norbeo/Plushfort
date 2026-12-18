@@ -361,13 +361,13 @@ const CL = (function () {
       shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); sprite(A.monster(e.kind), 0, 0, sz, e.flash > 0); ctx.restore();
       if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#e8336f' : '#37a935'); } }
     // mur
-    for (let c = 0; c < COLS; c++) { rr(c * CW + 3, WALL_Y, CW - 6, 26, 9); ctx.fillStyle = G.leakT > 0 ? '#ff7a62' : '#b9a98c'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke(); rr(c * CW + 12, WALL_Y - 7, CW - 24, 12, 4); ctx.fillStyle = '#d6c7a8'; ctx.fill(); ctx.stroke(); }
+    { const wi = A.ext('wallseg'); if (wi) { const ww = CW - 2, wh = ww * wi.height / wi.width; for (let c = 0; c < COLS; c++) { ctx.save(); if (G.leakT > 0) ctx.filter = 'brightness(1.25) saturate(1.6) hue-rotate(-12deg)'; ctx.drawImage(wi, c * CW + 1, WALL_Y + 22 - wh, ww, wh); ctx.restore(); } } }
     fxMerge();
     // plateau
     ctx.fillStyle = 'rgba(30,14,8,0.4)'; ctx.fillRect(0, BOARD_Y - 6, W, ROWS * CH + 8);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const p = cellCenter(r, c), ho = drag && drag.over && drag.over.r === r && drag.over.c === c;
-      rr(p.x - 31, p.y - 24, 62, 49, 14); ctx.fillStyle = ho ? '#ffd84a' : 'rgba(247,233,200,0.8)'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = ho ? '#f0a30f' : '#2a1810'; ctx.stroke();
+      { const ci = A.ext('cell'); if (ho) { rr(p.x - 34, p.y - 27, 68, 54, 16); ctx.fillStyle = '#ffd84a'; ctx.fill(); } if (ci) ctx.drawImage(ci, p.x - 31, p.y - 23, 62, 62 * ci.height / ci.width); }
     }
     const hint = (!save.tut) ? mergePair() : null;
     if (hint) for (const h of hint) { const p = cellCenter(h[0], h[1]); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); rr(p.x - 33, p.y - 26, 66, 53, 15); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
