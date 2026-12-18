@@ -19,15 +19,16 @@ const PAL = {   // [clair, principal, ombre] — couleurs franches, aucun pastel
   orange: ['#ffa24a', '#e8741a', '#8f3f06'],
 };
 function make(ctx) {
-  const T = /\{(\w+)\}/;
+  const tr = x => (root.PFI18N ? root.PFI18N.t(String(x)) : String(x));
   const parts = s => String(s).split(/(\{\w+\})/).filter(p => p !== '').map(p => { const m = /^\{(\w+)\}$/.exec(p); return m ? { icon: m[1] } : { t: p }; });
   function tw(s, size, weight) {
+    s = tr(s);
     ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
     return parts(s).reduce((a, p) => a + (p.icon ? size * 1.15 + 3 : ctx.measureText(p.t).width), 0);
   }
   /* texte : color = remplissage ; stroke = contour (null = aucun) */
   function text(s, x, y, size, color, align, weight, stroke) {
-    s = String(s); align = align || 'center'; weight = weight || 700;
+    s = tr(s); align = align || 'center'; weight = weight || 700;
     const outline = stroke === undefined ? INK : stroke;
     ctx.font = weight + ' ' + size + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
     const ps = parts(s), ws = ps.map(p => p.icon ? size * 1.15 + 3 : ctx.measureText(p.t).width), tot = ws.reduce((a, b) => a + b, 0);
@@ -83,6 +84,7 @@ function make(ctx) {
     if (cur) out.push(cur); return out;
   }
   function wrap(s, x, y, maxW, size, lh, color, align, stroke) {
+    s = tr(s);
     const ls = wrapLines(s, maxW, size); ls.forEach((l, i) => text(l, x, y + i * lh, size, color || INK, align || 'center', 600, stroke === undefined ? null : stroke)); return ls.length;
   }
   const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;

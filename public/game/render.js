@@ -609,13 +609,24 @@ function drawShop() {
   button(R.restore, 'Restore purchases', null, true, 'blue'); button(R.back, 'Back', null, true, 'purple');
   if (pay) { dim(0.7, W, H); panel(40, 250, 280, 190); dark(pay.name, W / 2, 290, 20, 'center', 800, '#8a2410'); dark('Simulated purchase (web version)', W / 2, 322, 12, 'center', 600); dark(pay.price, W / 2, 346, 17, 'center', 800); button(R.payOk, 'Buy', null, true, 'green'); button(R.payNo, 'Cancel', null, true, 'red'); }
 }
+const LANGB = [{ x: 50, y: 300, w: 260, h: 64, code: 'en', label: 'English' }, { x: 50, y: 384, w: 260, h: 64, code: 'fr', label: 'Français' }];
+function drawLang() {
+  if (!bgKey(0)) { ctx.fillStyle = '#8fd0ff'; ctx.fillRect(0, 0, W, H); } drawLogo(W / 2, 110, 1);
+  panel(40, 196, 280, 80, { r: 18 }); dark('Choose your language', W / 2, 224, 19, 'center', 800); dark('Choisis ta langue', W / 2, 252, 16, 'center', 700, '#8a2410');
+  LANGB.forEach(b => button(b, b.label, null, true, b.code === PFI18N.guess ? 'green' : 'blue'));
+}
+function tapLang(p) {
+  for (const b of LANGB) if (inRect(p, b)) { PFI18N.set(b.code); AUDIO.play('click'); scene = langBack || 'menu'; langBack = null; return; }
+}
+let langBack = null;
 function drawSettings() {
   bgMenu('shroom'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Settings', 103, 29, 20, '#fff', 'center', 800);
   const rows = [['Sound effects', 'sfx', 'sound'], ['Music', 'mus', 'note'], ['Vibration', 'vib', 'vib']];
   rows.forEach(([l, k, ic], i) => { const r = setRow(i); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon(ic, r.x + 30, r.y + 26, 28); dark(l, r.x + 56, r.y + 26, 16, 'left', 800); const on = save.set[k]; button({ x: r.x + r.w - 76, y: r.y + 10, w: 64, h: 32 }, on ? 'ON' : 'OFF', null, on, on ? 'green' : 'gray'); });
   let r = setRow(3); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon('book', r.x + 30, r.y + 26, 28); dark('Replay the tutorial', r.x + 56, r.y + 26, 16, 'left', 800);
   r = setRow(4); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true, fill: resetArm ? '#f0b4a8' : '#f7e9c8' }); icon('trash', r.x + 30, r.y + 26, 28); dark(resetArm ? 'Tap again to ERASE everything' : 'Erase my save', r.x + 56, r.y + 26, 16, 'left', 800, resetArm ? '#c42424' : INK);
-  dark('Plushfort v0.1 - com.norbeo.plushfort', W / 2, 520, 11, 'center', 600); button(R.back, 'Back', null, true, 'purple');
+  r = setRow(5); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); icon('book', r.x + 30, r.y + 26, 28); dark('Language', r.x + 56, r.y + 26, 16, 'left', 800); button({ x: r.x + r.w - 116, y: r.y + 8, w: 104, h: 36 }, PFI18N.lang === 'fr' ? 'Français' : 'English', null, true, 'blue');
+  dark('Plushfort v0.1 - com.norbeo.plushfort', W / 2, 540, 11, 'center', 600); button(R.back, 'Back', null, true, 'purple');
 }
 function drawQuests() {
   bgMenu('forest'); panel(8, 8, 220, 40, { r: 16, flat: true }); text('Daily Missions', 118, 29, 20, '#fff', 'center', 800);
@@ -701,7 +712,7 @@ function frame(ts) {
   if (!paused) bonView = false;
   if (ad && !ad.pending && !paused) { ad.t -= dt; if (ad.t <= 0) finishAd(); }
   if (scene === 'menu' && offerPending) { offerPending = false; offer = true; save.seen.offer = 1; persist(); }
-  if (scene === 'loading') { loadT += dt; if ((!A.loading() && fontsDone && loadT > 0.7) || loadT > 12) scene = 'menu'; }
+  if (scene === 'loading') { loadT += dt; if ((!A.loading() && fontsDone && loadT > 0.7) || loadT > 12) scene = (window.PFI18N && !PFI18N.chosen) ? 'lang' : 'menu'; }
   if (spinAnim && !spinAnim.done) { spinAnim.t += dt; if (spinAnim.t >= spinAnim.dur) spinFinish(); }
   if (scene === 'classic') {
     if (!paused && !ad) CL.update(dt);
@@ -732,6 +743,7 @@ function draw(dt) {
     case 'ups': drawUps(); break;
     case 'shop': drawShop(); break;
     case 'settings': drawSettings(); break;
+    case 'lang': drawLang(); break;
     case 'quests': drawQuests(); break;
     case 'ach': drawAch(); break;
     case 'spin': drawSpin(); break;
@@ -778,6 +790,7 @@ function tapSettings(p) {
   if (inRect(p, R.back)) { scene = 'menu'; resetArm = false; return; }
   const keys = ['sfx', 'mus', 'vib'];
   for (let i = 0; i < 3; i++) if (inRect(p, setRow(i))) { save.set[keys[i]] = !save.set[keys[i]]; persist(); AUDIO.setSfx(save.set.sfx); AUDIO.setMusic(save.set.mus); if (save.set.sfx) AUDIO.play('click'); return; }
+  if (inRect(p, setRow(5))) { PFI18N.set(PFI18N.lang === 'fr' ? 'en' : 'fr'); persist(); AUDIO.play('click'); return; }
   if (inRect(p, setRow(3))) { save.tut = false; save.spellUsed = false; persist(); toast('The tutorial will return'); return; }
   if (inRect(p, setRow(4))) { if (!resetArm) { resetArm = true; return; } save = M.sanitize(null); persist(); resetArm = false; AUDIO.setSfx(true); AUDIO.setMusic(true); toast('Save erased'); }
 }
@@ -829,6 +842,7 @@ cv.addEventListener('pointerdown', e => {
   if (paused) { tapPause(p); return; }
   if (scene === 'menu') return tapMenu(p);
   if (scene === 'story') return tapStory(p);
+  if (scene === 'lang') return tapLang(p);
   if (scene === 'settings') return tapSettings(p);
   if (scene === 'ups') return tapUps(p);
   if (scene === 'shop') return tapShop(p);
