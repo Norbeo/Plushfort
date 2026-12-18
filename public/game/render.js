@@ -247,7 +247,7 @@ function drawTDScene() {
     const free = !game.units[i], hot = drag && drag.over === i;
     ctx.save(); ctx.translate(s.x, s.y);
     const simg = A.ext('slot');
-    if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 31, 26, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; ctx.drawImage(simg, -31, -26, 62, 62 * simg.height / simg.width); ctx.globalAlpha = 1; } else {
+    if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 31, 26, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; { const sh = 62 * simg.height / simg.width; ctx.drawImage(simg, -31, -sh / 2 + 4, 62, sh); } ctx.globalAlpha = 1; } else {
     ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffd84a' : (free ? 'rgba(247,233,200,0.55)' : 'rgba(247,233,200,0.9)'); ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = hot ? '#f0a30f' : '#2a1810'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(42,24,16,0.55)'; ctx.stroke(); ctx.setLineDash([]); }
     if (hint && (hint[0] === i || hint[1] === i)) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); ctx.beginPath(); ctx.ellipse(0, 2, 29, 25, 0, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd84d'; ctx.stroke(); ctx.globalAlpha = 1; }
