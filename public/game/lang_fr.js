@@ -25,6 +25,12 @@ Object.assign(root.PFI18N.FR, {
   'Finish all § for a bonus +§ Gems': 'Termine les § pour un bonus de +§ gemmes', 'Rare defender discovered!': 'Défenseur rare découvert !',
   'Gate': 'Porte', 'Wall': 'Mur', 'Gems': 'Gemmes', 'Coins': 'Pièces', 'Level §': 'Niveau §', 'Lv §': 'Niv. §', 'Max': 'Max', 'MAX': 'MAX', 'Free': 'Gratuit', 'Tutorial': 'Tutoriel', 'Tap to continue': 'Touche pour continuer', 'Tap to start': 'Touche pour commencer',
   'Retry stronger': 'Réessayer en plus fort', 'Ad: +30% damage, +40 coins': 'Pub : +30 % de dégâts, +40 pièces',
+  'Next': 'Suite', 'Auto': 'Auto', 'Power!': 'Pouvoir !', 'Target: first': 'Cible : premier', 'Target: strongest': 'Cible : plus fort', 'Target: last': 'Cible : dernier',
+  'No pair to merge': 'Aucune paire à fusionner', 'Merged § pairs!': '§ paires fusionnées !',
+  'Swift Swarm': 'Essaim rapide', 'Monsters move 30% faster': 'Les monstres vont 30 % plus vite', 'Bunny Day': 'Jour du lapin', 'Only Bunny Archers can be summoned': 'Seuls les lapins archers peuvent être invoqués',
+  'No Magic': 'Sans magie', 'No Starfall, but +40% damage': 'Pas de pluie d\'étoiles, mais +40 % de dégâts', 'Glass Gate': 'Porte de verre', 'Only 5 gate HP, coins +60%': 'Seulement 5 PV de porte, pièces +60 %',
+  'Gold Rush': 'Ruée vers l\'or', 'Coins x2, monsters +50% HP': 'Pièces x2, monstres +50 % de PV', 'Daily challenge already done: come back tomorrow': 'Défi du jour déjà fait : reviens demain',
+  'Summon § defenders': 'Invoque § défenseurs', 'Finish § runs': 'Termine § parties',
   // Roue
   'Your free spin is ready!': 'Ton tour gratuit est prêt !', 'Free Spin!': 'Tour gratuit !', 'Free spin used': 'Tour gratuit utilisé', 'Spin with an ad': 'Tourner avec une pub',
   'Watch an ad for another spin (§ left today)': 'Regarde une pub pour un autre tour (§ restants aujourd\'hui)', 'Come back tomorrow for a free spin!': 'Reviens demain pour un tour gratuit !',

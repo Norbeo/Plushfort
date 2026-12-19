@@ -77,7 +77,7 @@ function mapFor(i) { return mapCache[i] || (mapCache[i] = buildMap(MAPDEFS[i].pa
 const BTN = { summon: { x: 10, y: 576, w: 160, h: 54 }, spell: { x: 176, y: 576, w: 56, h: 54 }, ad: { x: 238, y: 576, w: 62, h: 54 }, speed: { x: 306, y: 576, w: 44, h: 54 } };
 const R = {
   pause: { x: 312, y: 6, w: 40, h: 38 }, bon: { x: 312, y: 50, w: 40, h: 26 },
-  gear: { x: 8, y: 8, w: 40, h: 40 }, quests: { x: 54, y: 8, w: 40, h: 40 }, ach: { x: 100, y: 8, w: 40, h: 40 },
+  gear: { x: 8, y: 8, w: 40, h: 40 }, chal: { x: 146, y: 8, w: 40, h: 40 }, quests: { x: 54, y: 8, w: 40, h: 40 }, ach: { x: 100, y: 8, w: 40, h: 40 },
   adv: { x: 40, y: 312, w: 280, h: 58 }, rush: { x: 40, y: 380, w: 280, h: 50 }, inf: { x: 40, y: 438, w: 280, h: 42 },
   ups: { x: 20, y: 580, w: 100, h: 48 }, shop: { x: 130, y: 580, w: 100, h: 48 }, wheel: { x: 240, y: 580, w: 100, h: 48 },
   daily: { x: 30, y: 492, w: 300, h: 56 }, back: { x: 100, y: 588, w: 160, h: 44 },
@@ -125,10 +125,10 @@ function startAny() { paused = false; settled = false; drag = null; ad = null; s
 function newGame(level) {
   if (A.loading() && scene === 'loading') return;
   startAny();
-  const L = level || INFINITE; if (L.infinite) selTier = 0;
-  const mi = L.infinite ? Math.floor(Math.random() * MAPDEFS.length) : Math.min(MAPDEFS.length - 1, L.id - 1);
+  const L = level || INFINITE; if (L.infinite || L.daily) selTier = 0;
+  const mi = L.infinite ? Math.floor(Math.random() * MAPDEFS.length) : (L.mapIdx != null ? L.mapIdx : Math.min(MAPDEFS.length - 1, L.id - 1));
   game = new TDGame({ level: L, map: mapFor(mi) }); game.mapIdx = mi;
-  game.spdMul = Math.max(0.45, Math.min(1.05, game.map.total / 1600)); M.applyMeta(game, save); game.tier = selTier; game.hpMul = DIFFS[selTier].hp;
+  game.spdMul = Math.max(0.45, Math.min(1.05, game.map.total / 1600)); M.applyMeta(game, save); game.tier = selTier; game.hpMul = DIFFS[selTier].hp; if (L.daily) { game.applyRule(); banner = { s: L.rname, sub: L.rdesc, t: 3.4 }; }
   if (save.boost) { save.boost = false; persist(); game.mods.dmg *= 1.3; game.gold += 40; game._boosted = true; track('boost_used', { level: L.id }); }
   scene = 'game'; track('run_start', { level: L.id, runs: save.runs, vip: save.vip });
 }
@@ -157,7 +157,10 @@ function settle() {      // crédite les Gems de la partie
   } else {
     G = game; const L = G.level;
     if (L.infinite) { total = M.gemsFor(G, save); save.best = Math.max(save.best, G.wave); save.bestTd = Math.max(save.bestTd, G.wave); }
-    else {
+    else if (L.daily) {
+      if (G._cleared === undefined) G._cleared = save.chal.last === L.day;
+      if (G.state === 'win') { total = G._cleared ? 0 : L.reward + 10 * G.stars; save.chal.last = L.day; } else total = G._cleared ? 0 : Math.floor(G.wave * 2);
+    } else {
       const old = save.prog[L.id] || 0, t = G.tier || 0, k = 't' + L.id, dk = save.dt[k] || 0, cleared = t === 0 ? old > 0 : dk > t;
       if (G._cleared === undefined) G._cleared = cleared;
       if (G.state === 'win') {
@@ -197,6 +200,7 @@ function grantAd(k) {
   else if (k === 'questx2') { const r = M.questDouble(save, localDay()); if (r) { persist(); toast('+' + r + ' {gem} Gems!'); } }
   else if (k === 'double') { if (!G._doubled) { G._doubled = true; save.gems += G._paid; G._paid *= 2; persist(); } }
   else if (k === 'boost') { save.boost = true; persist(); const lv = curG().level; if (lv && scene === 'game') newGame(lv); }
+  else if (k === 'automerge') { const n = G.autoMerge(); if (n) toast('Merged ' + n + ' pairs!'); }
   else if (k === 'spin') doSpin(false);
   buzz(20);
 }
@@ -276,12 +280,13 @@ function drawTDScene() {
   // portée de l'unité touchée
   const rs = drag ? drag.i : (sel ? sel.i : -1);
   if (rs >= 0 && game.units[rs]) { const s = game.map.slots[rs]; ctx.beginPath(); ctx.arc(s.x, s.y, game.rangeOf(game.units[rs]), 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fill(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]); }
+  drawSynLinks();
   // ennemis et unités triés par y
   const items = [];
-  game.units.forEach((u, i) => { if (u && !(drag && drag.i === i)) items.push({ y: game.map.slots[i].y, f: () => drawDefender(u, game.map.slots[i].x, game.map.slots[i].y + 10, 0) }); });
+  game.units.forEach((u, i) => { if (u && !(drag && drag.i === i)) items.push({ y: game.map.slots[i].y, f: () => { drawDefender(u, game.map.slots[i].x, game.map.slots[i].y + 10, 0); drawPowerMark(u, i); } }); });
   for (const en of game.enemies) { if (en.d < 4 && !en.fly) continue; const p = game.pos(en); items.push({ y: p.y, f: () => drawMon(en, p) }); }
   items.sort((a, b) => a.y - b.y).forEach(it => it.f());
-  drawFxTD();
+  drawFxTD(); drawPreview(); drawSelUI(); drawAutoBtn();
   if (drag && game.units[drag.i]) drawDefender(game.units[drag.i], drag.x, drag.y + 14, 14, 66);
   // flèche d'aide
   if (hint && !drag) { const a = game.map.slots[hint[0]], b = game.map.slots[hint[1]], k = (now * 0.9) % 1; ctx.font = '26px sans-serif'; icon('paw', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 20, 22); }
@@ -300,6 +305,42 @@ function drawMon(en, p) {
 }
 const HITC = { bunny: ['#9be37a', '#fff'], kitty: ['#ff7eb6', '#ffd1e8'], pup: ['#dfe6ee', '#fff'], fox: ['#ffb347', '#ff6a2e'], penguin: ['#9fe3ff', '#fff'], panda: ['#fff2a8', '#fff'] };
 function hitFx(type, x, y) { const c = HITC[type] || ['#fff', '#ffd84d']; burst(x, y, 9, c, 95, 0.4, 3); }
+/* ---------- Aperçu de vague, synergies, pouvoirs, ciblage ---------- */
+const TGT = ['first', 'strong', 'last'], TGTN = { first: 'Target: first', strong: 'Target: strongest', last: 'Target: last' };
+const AM = { x: 306, y: 528, w: 44, h: 40 };
+let selUI = null;
+function drawPreview() {
+  const pv = game.nextQ ? game.preview().slice(0, 4) : []; if (!pv.length || game.state !== 'play') return;
+  const w = 62 + pv.length * 34, x = 180 - w / 2, y = 64;
+  ctx.save(); ctx.globalAlpha = 0.82; rr(x, y, w, 26, 13); ctx.fillStyle = '#2a1810'; ctx.fill(); ctx.restore();
+  text('Next', x + 28, y + 14, 11, '#ffe27a', 'center', 800);
+  pv.forEach(([k, n], i) => { const im = A.monster(k), cx = x + 62 + i * 34, hh = 20, ww = im.width * hh / im.height;
+    if (PF.MON[k] && PF.MON[k].boss) { ctx.beginPath(); ctx.arc(cx, y + 13, 13, 0, TAU); ctx.strokeStyle = '#ff3b6b'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.drawImage(im, cx - ww / 2, y + 13 - hh / 2, ww, hh); text('x' + n, cx + 10, y + 21, 9, '#fff', 'center', 800); });
+}
+function drawSynLinks() {
+  ctx.save(); ctx.lineCap = 'round';
+  for (const [i, j, c] of game.synLinks()) { const a = game.map.slots[i], b = game.map.slots[j]; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now * 4); ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.setLineDash([2, 8]); ctx.beginPath(); ctx.moveTo(a.x, a.y + 4); ctx.lineTo(b.x, b.y + 4); ctx.stroke(); }
+  ctx.restore();
+}
+function drawPowerMark(u, i) {
+  if (u.lvl < 8) return; const s = game.map.slots[i];
+  if (game.powerReady(i)) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(now * 6); ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(s.x, s.y + 12, 30, 12, 0, 0, TAU); ctx.stroke(); ctx.restore(); icon('bolt', s.x - 22, s.y - 40, 16); }
+  else if (u.pw > 0) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x - 22, s.y - 40, 8, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - u.pw / TCFG.POWER_CD)); ctx.stroke(); ctx.restore(); }
+}
+function drawSelUI() {
+  selUI = null; if (!sel || drag || !game.units[sel.i] || game.state !== 'play') return;
+  const u = game.units[sel.i], s = game.map.slots[sel.i];
+  const bx = Math.max(60, Math.min(300, s.x)), by = Math.max(96, s.y - (u.lvl >= 8 ? 104 : 70));
+  const tg = { x: bx - 56, y: by, w: 112, h: 26 }; selUI = { tgt: tg };
+  button(tg, TGTN[u.tgt || 'first'], null, true, 'purple');
+  if (u.lvl >= 8) { const pw = { x: bx - 56, y: by + 30, w: 112, h: 30 }; selUI.pw = pw; button(pw, game.powerReady(sel.i) ? 'Power!' : Math.ceil(u.pw || 0) + 's', null, game.powerReady(sel.i), 'yellow'); }
+}
+function drawAutoBtn() {
+  if (game.state !== 'play') return; const can = !!mergePairTD();
+  button(AM, 'Auto', null, can, save.vip ? 'green' : 'pink');
+  if (!save.vip) { ctx.save(); ctx.globalAlpha = can ? 1 : 0.5; icon('tv', AM.x + AM.w - 4, AM.y + 4, 14); ctx.restore(); }
+}
 function drawFxTD() {
   for (const f of game.fx) {
     const k = Math.max(0, f.t / f.life);
@@ -307,6 +348,8 @@ function drawFxTD() {
       const s = game.map.slots[f.slot]; if (!s) continue; const T = PF.DEF[f.type]; const x = s.x + (f.tx - s.x) * Math.min(1, k * 2.2), y = s.y - 14 + (f.ty - 14 - s.y + 14) * Math.min(1, k * 2.2);
       drawShot(f.type, s.x, s.y - 14, x, y, f.lvl, 1 - k * 0.6);
       if (k >= 0.45 && !f._hit) { f._hit = 1; hitFx(f.type, f.tx, f.ty - 14); }
+    } else if (f.k === 'num') {
+      ctx.save(); ctx.globalAlpha = 1 - k * k; text(String(f.v), f.x, f.y - 16 * k, 11, '#fff', 'center', 800); ctx.restore();
     } else if (f.k === 'merge') {
       const s = game.map.slots[f.slot]; if (!s) continue; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(s.x, s.y - 10, 18 + k * 36, 0, TAU); ctx.stroke(); ctx.restore();
       if (f.t < 0.03) burst(s.x, s.y - 14, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4);
@@ -478,11 +521,11 @@ function drawOver(G, merge) {
   else if (!won && !G.revived && !G._doubled) button(R.revive, 'Keep going', 'Gate healed - monsters cleared', true, 'green');
   else if (!won && !merge && lvl && (G.revived || G._doubled)) button(R.revive, 'Retry stronger', 'Ad: +30% damage, +40 coins', true, 'green');
   if (!G._doubled && gain > 0) button(R.dbl, 'Double the Gems', '+' + gain + ' {gem}', true, 'yellow');
-  button(R.retry, 'Retry', null, true, 'pink'); button(R.home, lvl ? 'Map' : 'Menu', null, true, 'purple');
+  button(R.retry, 'Retry', null, true, 'pink'); button(R.home, (lvl && !lvl.daily) ? 'Map' : 'Menu', null, true, 'purple');
 }
 function overTap(p, G, merge) {
   const won = merge ? G.won : G.state === 'win', lvl = G.level;
-  const starter = lvl ? () => { storyMode = merge ? 'merge' : 'td'; selLevel = lvl.id - 1; scene = 'story'; } : () => { scene = 'menu'; };
+  const starter = (lvl && !lvl.daily) ? () => { storyMode = merge ? 'merge' : 'td'; selLevel = lvl.id - 1; scene = 'story'; } : () => { scene = 'menu'; };
   if (!won && !G.revived && !G._doubled && inRect(p, R.revive)) { startAd('revive'); return; }
   if (!won && !merge && lvl && (G.revived || G._doubled) && inRect(p, R.revive)) { startAd('boost'); return; }
   if (!G._doubled && (G._paid || 0) > 0 && inRect(p, R.dbl)) { startAd('double'); return; }
@@ -505,7 +548,7 @@ function tapPause(p) {
   else if (inRect(p, PM.mus)) { save.set.mus = !save.set.mus; AUDIO.setMusic(save.set.mus); persist(); }
   else if (inRect(p, PM.vib)) { save.set.vib = !save.set.vib; persist(); }
   else if (inRect(p, PM.redo)) { paused = false; if (scene === 'classic') { CL.start(G.level); } else newGame(G.level); }
-  else if (inRect(p, PM.quit)) { paused = false; const wasMerge = scene === 'classic'; if (G.level) { storyMode = wasMerge ? 'merge' : 'td'; selLevel = G.level.id - 1; scene = 'story'; } else scene = 'menu'; }
+  else if (inRect(p, PM.quit)) { paused = false; const wasMerge = scene === 'classic'; if (G.level && !G.level.daily) { storyMode = wasMerge ? 'merge' : 'td'; selLevel = G.level.id - 1; scene = 'story'; } else scene = 'menu'; }
 }
 let curGameWasMerge = false;
 function drawAd() {
@@ -559,6 +602,7 @@ function drawMenu() {
   button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
   button(R.quests, '', null, true, 'green'); icon('check', 74, 28, 26); if (M.questBadge(save, localDay())) { ctx.beginPath(); ctx.arc(90, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   button(R.ach, '', null, true, 'yellow'); icon('trophy', 120, 28, 28); if (M.achBadge(save)) { ctx.beginPath(); ctx.arc(136, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  button(R.chal, '', null, true, 'orange'); icon('bolt', 166, 28, 26); if (save.chal.last !== localDay()) { ctx.beginPath(); ctx.arc(182, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
   button(R.adv, 'Adventure', 'Tower defense + merge', true, 'pink');
   const rushOK = (save.mprog[1] || 0) > 0 || true;
   button(R.rush, 'Merge Rush', 'Lanes, levels & story', rushOK, 'green');
@@ -796,6 +840,7 @@ function tapMenu(p) {
   if (offer) { tapOffer(p); return; }
   AUDIO.play('click');
   if (inRect(p, R.quests)) { scene = 'quests'; return; }
+  if (inRect(p, R.chal)) { const d = localDay(); const L = TD.dailyLevel(d); if (save.chal.last === d) toast('Daily challenge already done: come back tomorrow'); else { toast(L.rname + ': ' + L.rdesc); newGame(L); track('daily_start', { rule: L.rule }); } return; }
   if (inRect(p, R.ach)) { scene = 'ach'; return; }
   if (inRect(p, R.gear)) { scene = 'settings'; resetArm = false; return; }
   if (inRect(p, R.daily)) { const d = M.dailyStatus(save, localDay()); if (d.can) { const g = M.claimDaily(save, localDay()); persist(); track('daily_claim', { reward: g }); toast('+' + g + ' {gem} Gems received!'); AUDIO.play('coin'); burst(180, 520, 24, ['#ffd84d', '#8fd8ff', '#ff7eb6'], 140, 0.9, 4); buzz(20); } return; }
@@ -885,8 +930,13 @@ cv.addEventListener('pointerdown', e => {
     if (inRect(p, BTN.spell)) { if (G.castSpell()) { save.spellUsed = true; persist(); buzz(30); shake = 0.25; } else if (G.spellT > 0) toast('Starfall is recharging'); return; }
     if (inRect(p, BTN.ad)) { if (G.adLeft > 0) startAd('champion'); return; }
     if (inRect(p, BTN.speed)) { speed = speed === 1 ? 2 : 1; return; }
+    if (sel && selUI) {
+      if (inRect(p, selUI.tgt)) { const u = G.units[sel.i]; if (u) { G.setTarget(sel.i, TGT[(TGT.indexOf(u.tgt || 'first') + 1) % 3]); sel.t = 3.5; AUDIO.play('click'); } return; }
+      if (selUI.pw && inRect(p, selUI.pw)) { if (G.usePower(sel.i)) { buzz(40); shake = 0.3; AUDIO.play('spell'); sel = null; } return; }
+    }
+    if (inRect(p, AM)) { if (!mergePairTD()) { toast('No pair to merge'); return; } if (save.vip) { const n = G.autoMerge(); if (n) { buzz(25); AUDIO.play('merge'); toast('Merged § pairs!'.replace('§', n)); } } else startAd('automerge'); return; }
     const i = slotAt(p, 32);
-    if (i >= 0 && G.units[i]) { drag = { i, x: p.x, y: p.y, over: null, sx: p.x, sy: p.y }; sel = { i, t: 2.5 }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (i >= 0 && G.units[i]) { drag = { i, x: p.x, y: p.y, over: null, sx: p.x, sy: p.y }; sel = { i, t: 3.5 }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
   }
 });
 cv.addEventListener('pointermove', e => { const p = pos(e); if (scene === 'classic') CL.move(p); else if (drag) { drag.x = p.x; drag.y = p.y; drag.over = slotAt(p, 32); } });

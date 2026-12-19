@@ -11,7 +11,7 @@ const W = 360, H = 640;
 
 const PF = root.PF;
 const TCFG = {
-  WALL_HP: 12, START_GOLD: 45, MAX_LVL: 8,
+  WALL_HP: 12, START_GOLD: 45, MAX_LVL: 8, NEIGH: 92, POWER_CD: 28,
   DMG_PER_LVL: 2.2, CD_PER_LVL: 0.96, RANGE_PER_LVL: 0.05,
   SPELL_CD: 40, SPELL_FIRST: 18,
   TYPES: {}, KINDS: {},
@@ -132,6 +132,21 @@ const LEVELS = [
     story: 'King Cavity rules the sugar castle. Beat him and the whole kingdom gets dessert!' },
 ];
 const K_OK = k => !!TCFG.KINDS[k];
+/* ---------- Défi quotidien : un niveau + une règle, identiques pour tous le même jour ---------- */
+const DAILY_RULES = [
+  { id: 'swift', name: 'Swift Swarm', desc: 'Monsters move 30% faster' },
+  { id: 'bunny', name: 'Bunny Day', desc: 'Only Bunny Archers can be summoned' },
+  { id: 'nospell', name: 'No Magic', desc: 'No Starfall, but +40% damage' },
+  { id: 'glass', name: 'Glass Gate', desc: 'Only 5 gate HP, coins +60%' },
+  { id: 'rich', name: 'Gold Rush', desc: 'Coins x2, monsters +50% HP' },
+];
+function dailyLevel(day) {
+  let h = 7; for (const c of String(day)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const bi = h % 7, base = LEVELS[bi], rule = DAILY_RULES[(h >>> 4) % DAILY_RULES.length];
+  return Object.assign({}, base, { id: 100, daily: true, day: String(day), mapIdx: bi, rule: rule.id, rname: rule.name, rdesc: rule.desc, waves: 10, boss: false, miniboss: false, bossKind: null,
+    reward: 90, diff: [1.2, 1.6, 2.2, 3.6, 5, 6, 6.5][bi], name: rule.name });
+}
+
 const INFINITE = { id: 0, name: 'Endless Fluff', infinite: true, diff: 1.0, theme: 'meadow' };
 
 /* ---------- Partie ---------- */
@@ -185,11 +200,8 @@ class TDGame {
     return 'slime';
   }
 
-  startWave() {
-    this.wave++;
-    const w = this.wave, L = this.level;
-    const n = 6 + Math.floor(w * 1.35);
-    const q = [];
+  buildQ(w) {
+    const L = this.level, n = 6 + Math.floor(w * 1.35), q = [];
     for (let i = 0; i < n; i++) {
       const k = this.pickKind(w), K = TCFG.KINDS[k];
       if (K.swarm) for (let j = 0; j < K.swarm; j++) q.push({ k, gap: 0.28 });
@@ -198,12 +210,26 @@ class TDGame {
     const last = !L.infinite && w === L.waves;
     if (L.infinite ? w % 5 === 0 : (last && L.boss)) q.splice(Math.floor(q.length / 2), 0, { k: (L.infinite && w % 10 === 5) ? 'general' : ((L.bossKind && K_OK(L.bossKind)) ? L.bossKind : 'dragon'), gap: 1.4 });
     if (!L.infinite && L.miniboss && last) q.splice(Math.floor(q.length / 2), 0, { k: 'general', gap: 1.2 });
-    this.spawnQ = q;
+    return q;
+  }
+
+  startWave() {
+    this.wave++;
+    const w = this.wave, L = this.level;
+    this.spawnQ = (this.nextQ && this.nextQ.w === w) ? this.nextQ.q : this.buildQ(w);
+    this.nextQ = (L.infinite || w < L.waves) ? { w: w + 1, q: this.buildQ(w + 1) } : null;   // aperçu : la vague suivante est tirée à l'avance
     this.spawnGapBase = Math.max(0.55, 1.2 - 0.02 * w);
     this.spawnT = 2.2;
     this.adLeft = this.adMax;
     this.state = 'play';
     this.events.push({ t: 'wave' });
+  }
+
+  /* Aperçu de la prochaine vague : [[kind, nombre], ...] triés par fréquence, boss en premier. */
+  preview() {
+    if (!this.nextQ) return [];
+    const c = {}; for (const it of this.nextQ.q) c[it.k] = (c[it.k] || 0) + 1;
+    return Object.keys(c).map(k => [k, c[k]]).sort((a, b) => (TCFG.KINDS[b[0]].boss ? 1e3 : 0) + b[1] - ((TCFG.KINDS[a[0]].boss ? 1e3 : 0) + a[1]));
   }
 
   spawn(item) {
@@ -250,6 +276,7 @@ class TDGame {
 
   /* ---------- Unités ---------- */
   randomType() {
+    if (this.onlyType) return this.onlyType;
     const ts = Object.keys(TCFG.TYPES), tot = ts.reduce((s, t) => s + TCFG.TYPES[t].weight, 0);
     let r = this.rng() * tot;
     for (const t of ts) { r -= TCFG.TYPES[t].weight; if (r <= 0) return t; }
@@ -309,6 +336,37 @@ class TDGame {
     this.units[i] = b; this.units[j] = a; return 'swap';
   }
 
+  /* ---------- Synergies entre voisins ---------- */
+  neighbors(si) {
+    const a = this.map.slots[si], out = [];
+    this.map.slots.forEach((b, j) => { if (j !== si && this.units[j] && Math.hypot(a.x - b.x, a.y - b.y) <= TCFG.NEIGH) out.push(j); });
+    return out;
+  }
+  synOf(si) {
+    const u = this.units[si], r = { dmg: 0, rate: 0, pierce: 0, burn: 1, freeze: 0 };
+    if (!u) return r;
+    let pup = 0;
+    for (const j of this.neighbors(si)) {
+      const v = this.units[j];
+      if (v.type === 'panda' && u.type !== 'panda') r.dmg = Math.min(0.2, r.dmg + 0.1);
+      if ((u.type === 'bunny' && v.type === 'kitty') || (u.type === 'kitty' && v.type === 'bunny')) r.rate = 0.15;
+      if (u.type === 'pup' && v.type === 'pup') pup = 1;
+      if (u.type === 'fox' && v.type === 'penguin') r.burn = 1.6;
+      if (u.type === 'penguin' && v.type === 'fox') r.freeze = 0.1;
+    }
+    r.pierce = pup; return r;
+  }
+  /* Liens visibles : [[i, j, couleur]] pour chaque paire qui donne un bonus. */
+  synLinks() {
+    const out = [];
+    this.units.forEach((u, i) => { if (!u) return; for (const j of this.neighbors(i)) {
+      if (j < i) continue; const v = this.units[j], t = [u.type, v.type].sort().join('+');
+      const c = { 'bunny+kitty': '#ff9ad0', 'pup+pup': '#e8eef5', 'fox+penguin': '#ffb347', 'bunny+panda': '#fff2a8', 'kitty+panda': '#fff2a8', 'fox+panda': '#fff2a8', 'panda+pup': '#fff2a8', 'panda+penguin': '#fff2a8' }[t];
+      if (c) out.push([i, j, c]);
+    } });
+    return out;
+  }
+
   /* ---------- Combat ---------- */
   pos(e) {
     if (e.fly) { const s = this.map.start, t = this.map.end, L = Math.hypot(t[0] - s[0], t[1] - s[1]), f = Math.min(1, e.d / L); return { x: s[0] + (t[0] - s[0]) * f, y: s[1] + (t[1] - s[1]) * f }; }
@@ -316,7 +374,7 @@ class TDGame {
   }
   progress(e) { if (e.fly) { const s = this.map.start, t = this.map.end; return e.d / Math.hypot(t[0] - s[0], t[1] - s[1]); } return e.d / this.map.total; }
   unitDmg(u) { return TCFG.TYPES[u.type].dmg * Math.pow(TCFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg; }
-  cooldown(u) { return TCFG.TYPES[u.type].cd * Math.pow(TCFG.CD_PER_LVL, u.lvl - 1) / this.mods.rate; }
+  cooldown(u, si) { const sy = (this._syn && this._syn[si]) || null; return TCFG.TYPES[u.type].cd * Math.pow(TCFG.CD_PER_LVL, u.lvl - 1) / (this.mods.rate * (1 + (sy ? sy.rate : 0))); }
   rangeOf(u) { return TCFG.TYPES[u.type].range * (1 + TCFG.RANGE_PER_LVL * (u.lvl - 1)) * this.mods.range; }
   mult(type, e) {
     const K = TCFG.KINDS[e.kind]; let m = 1;
@@ -334,10 +392,11 @@ class TDGame {
       const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= R) inR.push([e, p]);
     }
     if (!inR.length) return false;
-    inR.sort((a, b) => this.progress(b[0]) - this.progress(a[0]));
-    const [first, fp] = inR[0], d = this.unitDmg(u), hits = [];
+    const sy = (this._syn && this._syn[si]) || { dmg: 0, pierce: 0, burn: 1, freeze: 0 };
+    if (u.tgt === 'strong') inR.sort((a, b) => b[0].hp - a[0].hp); else if (u.tgt === 'last') inR.sort((a, b) => this.progress(a[0]) - this.progress(b[0])); else inR.sort((a, b) => this.progress(b[0]) - this.progress(a[0]));
+    const [first, fp] = inR[0], d = this.unitDmg(u) * (1 + sy.dmg), hits = [];
     if (T.pierce) {
-      const n = T.pierce + Math.floor(u.lvl / 3);
+      const n = T.pierce + Math.floor(u.lvl / 3) + sy.pierce;
       const near = inR.slice().sort((a, b) => Math.hypot(a[1].x - s.x, a[1].y - s.y) - Math.hypot(b[1].x - s.x, b[1].y - s.y));
       for (let i = 0; i < Math.min(n, near.length); i++) hits.push([near[i][0], d]);
     } else if (T.splash) {
@@ -347,8 +406,9 @@ class TDGame {
     } else hits.push([first, d]);
     for (const [e, dm] of hits) {
       e.hp -= dm * this.mult(u.type, e); e.flash = 0.08;
-      if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl); }
-      if (T.chill) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl) { e.freeze = 0.7; const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_ice.png', x: pe.x, y: pe.y - 4, t: 0, life: 0.5, size: 40, rise: 0 }); } }
+      if (e === first) { const pn = this.pos(e); this.fx.push({ k: 'num', v: Math.round(dm * this.mult(u.type, e)), x: pn.x, y: pn.y - 18, t: 0, life: 0.55 }); }
+      if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl) * sy.burn; }
+      if (T.chill) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl + sy.freeze) { e.freeze = 0.7; const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_ice.png', x: pe.x, y: pe.y - 4, t: 0, life: 0.5, size: 40, rise: 0 }); } }
       if (T.holy) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_holy.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.4, size: 36, rise: 0, add: true }); }
       if (u.type === 'lance' && e === first) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_hit.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.3, size: 30, rise: 0, add: true }); }
       if (u.type === 'mage' && e === first) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_magic.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.45, size: 34, rise: 0 }); }
@@ -359,7 +419,49 @@ class TDGame {
     return true;
   }
 
+  /* ---------- Pouvoir actif des héros niveau max ---------- */
+  powerReady(si) { const u = this.units[si]; return !!u && u.lvl >= TCFG.MAX_LVL && !(u.pw > 0) && this.state === 'play'; }
+  usePower(si) {
+    if (!this.powerReady(si)) return false;
+    const u = this.units[si], s = this.map.slots[si], d = this.unitDmg(u), list = this.enemies.filter(e => e.hp > 0);
+    const hit = (e, v) => { e.hp -= v * this.mult(u.type, e) * (this.mult(u.type, e) > 0 ? 1 : 0); e.flash = 0.25; const p = this.pos(e); this.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: 0.35 }); };
+    if (u.type === 'bunny') { const t = list.slice().sort((a, b) => b.hp - a.hp).slice(0, 8); t.forEach(e => hit(e, d * 6)); }
+    else if (u.type === 'kitty') { const f = list.slice().sort((a, b) => this.progress(b) - this.progress(a))[0]; if (f) { const fp = this.pos(f); list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - fp.x, p.y - fp.y) <= 80) hit(e, d * 9); }); this.fx.push({ k: 'meteor', x: fp.x, y: fp.y, t: 0, life: 0.6 }); } }
+    else if (u.type === 'pup') { list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= this.rangeOf(u) * 1.5) hit(e, d * 5); }); }
+    else if (u.type === 'fox') { list.forEach(e => { e.burn = 5; e.burnD = d * 0.9; hit(e, d * 1.5); }); }
+    else if (u.type === 'penguin') { list.forEach(e => { if (e.boss) e.chill = 3; else e.freeze = 2.2; e.flash = 0.25; }); }
+    else if (u.type === 'panda') { this.wall = Math.min(this.wallMax, this.wall + 3); list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= this.rangeOf(u) * 1.5) hit(e, d * 4); }); }
+    u.pw = TCFG.POWER_CD; u.kick = 0.3; this.fx.push({ k: 'merge', slot: si, t: 0, life: 0.7 });
+    this.events.push({ t: 'power', type: u.type }); return true;
+  }
+  setTarget(si, mode) { const u = this.units[si]; if (u) u.tgt = mode; }
+
+  /* Fusion automatique : fusionne toutes les paires disponibles (plus bas niveaux d'abord). */
+  autoMerge() {
+    if (this.state !== 'play') return 0;
+    let n = 0, did = true;
+    while (did) {
+      did = false;
+      const idx = []; this.units.forEach((u, i) => { if (u) idx.push(i); });
+      idx.sort((a, b) => this.units[a].lvl - this.units[b].lvl);
+      outer: for (let x = 0; x < idx.length; x++) for (let y = x + 1; y < idx.length; y++) {
+        if (this.canMerge(this.units[idx[x]], this.units[idx[y]])) { this.move(idx[x], idx[y]); n++; did = true; break outer; }
+      }
+    }
+    return n;
+  }
+
+  applyRule() {
+    const r = this.level.rule; if (!r) return;
+    if (r === 'swift') this.spdMul = (this.spdMul || 1) * 1.3;
+    else if (r === 'bunny') this.onlyType = 'bunny';
+    else if (r === 'nospell') { this.noSpell = true; this.mods.dmg *= 1.4; }
+    else if (r === 'glass') { this.wallMax = 5; this.wall = 5; this.mods.gold *= 1.6; }
+    else if (r === 'rich') { this.mods.gold *= 2; this.hpMul = (this.hpMul || 1) * 1.5; }
+  }
+
   castSpell() {
+    if (this.noSpell) return false;
     if (this.state !== 'play' || this.spellT > 0) return false;
     this.spellT = this.spellMax();
     const dmg = this.hpOf(this.wave) * 0.4;
@@ -385,10 +487,12 @@ class TDGame {
       this.spawnT -= dt;
       if (this.spawnT <= 0) { const it = this.spawnQ.shift(); this.spawn(it); this.spawnT += it.gap * this.spawnGapBase; }
     }
+    this._syn = this.units.map((u, i) => u ? this.synOf(i) : null);
     this.units.forEach((u, i) => {
       if (!u) return;
       u.kick = Math.max(0, u.kick - dt); u.cd -= dt;
-      if (u.cd <= 0) u.cd = this.fire(u, i) ? this.cooldown(u) : 0.08;
+      if (u.cd <= 0) u.cd = this.fire(u, i) ? this.cooldown(u, i) : 0.08;
+      if (u.pw > 0) u.pw = Math.max(0, u.pw - dt);
     });
 
     const k = 1 - this.mods.slow, born = [];
@@ -439,6 +543,6 @@ class TDGame {
   }
 }
 
-root.TD = { TCFG, TDGame, BONUSES, LEVELS, INFINITE, buildMap, SPIRAL_PATH, MAPDEFS, mulberry32 };
+root.TD = { dailyLevel, DAILY_RULES, TCFG, TDGame, BONUSES, LEVELS, INFINITE, buildMap, SPIRAL_PATH, MAPDEFS, mulberry32 };
 if (typeof module !== 'undefined' && module.exports) module.exports = root.TD;
 })(typeof window !== 'undefined' ? window : globalThis);

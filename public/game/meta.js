@@ -48,7 +48,7 @@ const WHEEL = [{ g: 15, w: 20 }, { g: 25, w: 16 }, { g: 15, w: 20 }, { g: 40, w:
 const SPIN_ADS = 3;       // tours supplémentaires par jour via pub
 
 function defaultSave() {
-  return { v: 2, gems: 0, ups: {}, best: 0, vip: false, runs: 0, daily: { last: '', streak: 0 },
+  return { v: 2, gems: 0, ups: {}, best: 0, vip: false, runs: 0, daily: { last: '', streak: 0 }, chal: { last: '' },
     prog: {}, mprog: {}, dt: {}, set: { sfx: true, mus: true, vib: true }, tut: false, spellUsed: false, seen: {}, infOpen: false, starter: false, q: null, st: { merges: 0, kills: 0 }, ach: {}, spin: { day: '', used: 0 }, piggy: 0, bestTd: 0 };
 }
 function sanitize(raw) {
@@ -64,6 +64,7 @@ function sanitize(raw) {
   if (raw.prog && typeof raw.prog === 'object') for (let i = 1; i <= 40; i++) { const v = Math.min(3, Math.max(0, Math.floor(+raw.prog[i] || 0))); if (v) s.prog[i] = v; }
   if (raw.mprog && typeof raw.mprog === 'object') for (let i = 1; i <= 40; i++) { const v = Math.min(3, Math.max(0, Math.floor(+raw.mprog[i] || 0))); if (v) s.mprog[i] = v; }
   if (raw.dt && typeof raw.dt === 'object') for (const k of Object.keys(raw.dt)) if (/^[mt]\d{1,2}$/.test(k)) { const v = Math.min(5, Math.max(0, Math.floor(+raw.dt[k] || 0))); if (v) s.dt[k] = v; }
+  if (raw.chal && typeof raw.chal.last === 'string') s.chal.last = raw.chal.last.slice(0, 10);
   if (raw.set && typeof raw.set === 'object') for (const k of ['sfx', 'mus', 'vib']) if (raw.set[k] === false) s.set[k] = false;
   s.tut = !!raw.tut; s.spellUsed = !!raw.spellUsed; s.infOpen = !!raw.infOpen; s.starter = !!raw.starter;
   s.q = sanitizeQuests(raw.q);
