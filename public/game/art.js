@@ -101,7 +101,7 @@ function drawRoad(g, map, theme) {
   path(); g.strokeStyle = 'rgba(10,4,2,0.4)'; g.lineWidth = map.roadHalf * 2 + 16; g.save(); g.translate(0, 5); g.stroke(); g.restore();
   path(); g.strokeStyle = '#1c0f08'; g.lineWidth = map.roadHalf * 2 + 10; g.stroke();
   path(); g.strokeStyle = T.edge; g.lineWidth = map.roadHalf * 2 + 5; g.stroke();
-  const rt = extImg('road'); path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
+  const rt = extImg('road_' + theme) || extImg('road'); path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
   path(); g.strokeStyle = 'rgba(70,40,20,0.22)'; g.lineWidth = 4; g.setLineDash([3, 14]); g.stroke(); g.setLineDash([]);
   g.restore();
 }

@@ -265,7 +265,7 @@ function drawTDScene() {
   game.map.slots.forEach((s, i) => {
     const free = !game.units[i], hot = drag && drag.over === i;
     ctx.save(); ctx.translate(s.x, s.y);
-    const simg = A.ext('slot');
+    const simg = A.ext('slot_' + th) || A.ext('slot');
     if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 26, 21, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; { const sh = 48 * simg.height / simg.width; ctx.drawImage(simg, -24, -sh / 2 + 4, 48, sh); } ctx.globalAlpha = 1; } else {
     ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffd84a' : (free ? 'rgba(247,233,200,0.55)' : 'rgba(247,233,200,0.9)'); ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = hot ? '#f0a30f' : '#2a1810'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(42,24,16,0.55)'; ctx.stroke(); ctx.setLineDash([]); }
