@@ -237,8 +237,9 @@ function drawDefender(u, cx, cy, lift, sz) {
   sz = (sz || 58) * (1 + (rank - 1) * 0.04);
   shadow(cx, cy + 3, sz * 0.32);
   const im = A.defender(u.type, u.lvl);
-  ctx.save(); ctx.translate(cx, cy - lift - sz * 0.42 + bob); ctx.scale(1 / Math.sqrt(k), k);
-  sprite(im, 0, 0, sz); ctx.restore();
+  const br = 1 + Math.sin(t * 2.6 + id * 1.7) * 0.028, sway = Math.sin(t * 1.9 + id * 0.9) * 0.04;   // respiration + léger roulis, ancrés aux pieds
+  ctx.save(); ctx.translate(cx, cy - lift + bob * 0.5); ctx.rotate(sway); ctx.scale(1 / (br * Math.sqrt(k)), br * k);
+  sprite(im, 0, -sz * 0.42, sz); ctx.restore();
   if (u.nobadge) return;
   const bx = cx + sz * 0.3, by = cy - 6;                                       // pastille de niveau
   ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, TAU); ctx.fillStyle = T.color; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
@@ -297,12 +298,15 @@ function drawMon(en, p) {
   ctx.restore();
   if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#e8336f' : '#37a935'); }
 }
+const HITC = { bunny: ['#9be37a', '#fff'], kitty: ['#ff7eb6', '#ffd1e8'], pup: ['#dfe6ee', '#fff'], fox: ['#ffb347', '#ff6a2e'], penguin: ['#9fe3ff', '#fff'], panda: ['#fff2a8', '#fff'] };
+function hitFx(type, x, y) { const c = HITC[type] || ['#fff', '#ffd84d']; burst(x, y, 9, c, 95, 0.4, 3); }
 function drawFxTD() {
   for (const f of game.fx) {
     const k = Math.max(0, f.t / f.life);
     if (f.k === 'shot') {
       const s = game.map.slots[f.slot]; if (!s) continue; const T = PF.DEF[f.type]; const x = s.x + (f.tx - s.x) * Math.min(1, k * 2.2), y = s.y - 14 + (f.ty - 14 - s.y + 14) * Math.min(1, k * 2.2);
       drawShot(f.type, s.x, s.y - 14, x, y, f.lvl, 1 - k * 0.6);
+      if (k >= 0.45 && !f._hit) { f._hit = 1; hitFx(f.type, f.tx, f.ty - 14); }
     } else if (f.k === 'merge') {
       const s = game.map.slots[f.slot]; if (!s) continue; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(s.x, s.y - 10, 18 + k * 36, 0, TAU); ctx.stroke(); ctx.restore();
       if (f.t < 0.03) burst(s.x, s.y - 14, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4);
@@ -360,13 +364,14 @@ function drawButtonsTD() {
 }
 
 /* --------- Mode Merge (voies verticales) --------- */
+const MMUL = [1, 1.15, 1.4, 1.7, 2.2, 2.4, 2.6, 2.8, 3, 1.3]; // difficulté du mode Fusion par niveau (voir tools/sim.cjs, LV=...)
 const CL = (function () {
   const COLS = MTc.CFG.COLS, ROWS = MTc.CFG.ROWS, CW = MTc.CFG.CELL_W, LANE_Y = 64, WALL_Y = 372, BOARD_Y = 408, CH = 54, LH = MTc.CFG.LANE_H;
   const BTNm = { summon: BTN.summon, ad: { x: 176, y: 576, w: 62, h: 54 }, speed: { x: 244, y: 576, w: 44, h: 54 } };
   let G = new MTc.Game(1), g2 = null;
   const cellCenter = (r, c) => ({ x: c * CW + CW / 2, y: BOARD_Y + r * CH + CH / 2 });
   function cellAt(p) { if (p.y < BOARD_Y || p.y > BOARD_Y + ROWS * CH) return null; const c = Math.floor(p.x / CW), r = Math.floor((p.y - BOARD_Y) / CH); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { r, c } : null; }
-  function start(L) { G = new MTc.Game(); M.applyMeta(G, save); G.level = L || null; G.tier = L ? selTier : 0; G.hpMul = DIFFS[G.tier].hp; G.won = false; G.stars = 0; G.picked = []; startAny(); }
+  function start(L) { G = new MTc.Game(); M.applyMeta(G, save); G.level = L || null; G.tier = L ? selTier : 0; G.hpMul = DIFFS[G.tier].hp * (L ? (MMUL[L.id - 1] || 1) : 1); G.won = false; G.stars = 0; G.picked = []; startAny(); }
   function mergePair() { const cells = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G.board[r][c]) cells.push([r, c, G.board[r][c]]); for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (G.canMerge(cells[i][2], cells[j][2])) return [cells[i], cells[j]]; return null; }
   function drawScene() {
     const th = G.level ? ['meadow', 'forest', 'swamp', 'desert', 'autumn', 'swamp', 'castle', 'desert', 'castle', 'castle'][G.level.id - 1] : 'meadow';
@@ -411,7 +416,7 @@ const CL = (function () {
   }
   function fxMerge() {
     for (const f of G.fx) { const k = f.t / f.life;
-      if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; drawShot(f.type, p.x, p.y, x, y, f.lvl, 1 - k * 0.5); }
+      if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; drawShot(f.type, p.x, p.y, x, y, f.lvl, 1 - k * 0.5);  if (e >= 1 && !f._hit) { f._hit = 1; hitFx(f.type, tx, ty); } }
       else if (f.k === 'merge') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(p.x, p.y, 16 + k * 34, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) burst(p.x, p.y, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4); }
       else if (f.k === 'pop') { const x = f.c * CW + CW / 2, y = LANE_Y + f.y; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 10, 8 + k * 20, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) { burst(x, y - 10, 6, ['#fff', '#ffe27a', '#ff9ac8'], 80, 0.5, 3); AUDIO.play('kill'); } }
       else if (f.k === 'combo') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; text('+' + f.b + ' {coin}', p.x, p.y - 26 - k * 30, 15, '#ffd84d', 'center', 800); ctx.restore(); }

@@ -20,11 +20,11 @@ function botMerge(g) {
   }
 }
 
-function play(seed, skill) {
-  const g = new Game(seed);
+function play(seed, skill, hpMul, goal) {
+  const g = new Game(seed); if (hpMul) g.hpMul = hpMul;
   const dt = 1 / 30;
   let react = 0, t = 0;
-  while (g.state !== 'over' && t < 3600) {
+  while (g.state !== 'over' && t < 3600 && !(goal && g.wave > goal)) {
     t += dt;
     react -= dt;
     if (g.state === 'choose') {
@@ -58,6 +58,7 @@ function stats(arr) {
   return `min ${q(0)} | p25 ${q(.25)} | médiane ${q(.5)} | p75 ${q(.75)} | max ${q(1)}`;
 }
 
+if (process.env.LV) { const W = [8,8,10,10,12,12,14,15,16,20], M = process.env.LV.split(',').map(Number); M.forEach((m, i) => { let win = 0; for (let s = 1; s <= 30; s++) { const r = play(s, 1, m, W[i]); if (r.wave > W[i]) win++; } console.log('L' + (i + 1), 'x' + m, 'waves', W[i], 'wins', Math.round(win / 30 * 100) + '%'); }); process.exit(0); }
 for (const [label, skill] of [['bot appliqué', 1], ['bot distrait', 0]]) {
   const res = [];
   for (let s = 1; s <= 120; s++) res.push(play(s, skill));
