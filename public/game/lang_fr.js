@@ -42,7 +42,7 @@ Object.assign(root.PFI18N.FR, {
   'Nothing to restore in the web version': 'Rien à restaurer dans la version web', 'Purchases restored!': 'Achats restaurés !', 'Already up to date': 'Déjà à jour', 'No purchase to restore': 'Aucun achat à restaurer', 'Restore failed': 'La restauration a échoué',
   'Starter Squad': 'Équipe de départ', 'Gem Pouch': 'Bourse de gemmes', 'Gem Chest': 'Coffre de gemmes', 'Plush Pass': 'Pass Peluche',
   '500 Gems + a level 2 champion at the start of every run (one-time)': '500 gemmes + un champion niveau 2 au début de chaque partie (une seule fois)', '150 Gems': '150 gemmes', '600 Gems - best value': '600 gemmes - meilleur prix',
-  '+50% Gems, no ad waiting, 2 free champions per wave': '+50 % de gemmes, plus d\'attente de pub, 2 champions gratuits par vague', ': received!': ' : reçu !', 'Starter Squad: received!': 'Équipe de départ : reçu !', 'Gem Pouch: received!': 'Bourse de gemmes : reçu !', 'Gem Chest: received!': 'Coffre de gemmes : reçu !', 'Plush Pass: received!': 'Pass Peluche : reçu !',
+  '+50% Gems, no ad waiting, 2 free champions per wave': '+50 % de gemmes, zéro pub à regarder, 2 champions gratuits par vague', ': received!': ' : reçu !', 'Starter Squad: received!': 'Équipe de départ : reçu !', 'Gem Pouch: received!': 'Bourse de gemmes : reçu !', 'Gem Chest: received!': 'Coffre de gemmes : reçu !', 'Plush Pass: received!': 'Pass Peluche : reçu !',
   '+§ {gem} from the piggy bank!': '+§ {gem} de la tirelire !', 'Keep playing: the piggy needs §': 'Continue de jouer : la tirelire a besoin de §',
   // Améliorations
   'Fluffy Wall': 'Mur moelleux', 'Coin Pouch': 'Bourse de pièces', 'Power Paws': 'Pattes puissantes', 'Zoomies': 'Course folle', 'Haggle Hat': 'Chapeau marchand', 'Lucky Clover': 'Trèfle porte-bonheur', 'Head Start Hero': 'Héros de départ',
@@ -95,6 +95,28 @@ Object.assign(root.PFI18N.FR, {
   'Level already cleared': 'Niveau déjà terminé', 'Doubled thanks to the ad!': 'Doublé grâce à la pub !', 'No reward - try a harder tier!': 'Pas de récompense - tente un palier plus dur !', 'Plush Pass +50% included': 'Pass Peluche +50 % inclus', 'Next level': 'Niveau suivant', 'Keep going': 'Continuer', 'Gate healed - monsters cleared': 'Porte soignée - monstres éliminés', 'Double the Gems': 'Double les gemmes',
   'Retry': 'Réessayer', 'Map': 'Carte', 'Menu': 'Menu', 'Paused': 'Pause', 'Resume': 'Reprendre', 'Restart': 'Recommencer', 'Quit': 'Quitter',
   'Loading your ad...': 'Chargement de ta pub...', 'Ad playing...': 'Pub en cours...', 'Your reward is coming up!': 'Ta récompense arrive !', 'Ad unavailable, try again later': 'Pub indisponible, réessaie plus tard', 'Bonus +§ {gem}!': 'Bonus +§ {gem} !', '+§ {gem} Gems received!': '+§ {gem} gemmes reçues !',
-  'Clear this level on Normal first': 'Termine d\'abord ce niveau en Normal', 'Clear the previous level first': 'Termine d\'abord le niveau précédent', 'Clear this level on §': 'Termine ce niveau en §'
+  'Clear this level on Normal first': 'Termine d\'abord ce niveau en Normal', 'Clear the previous level first': 'Termine d\'abord le niveau précédent', 'Clear this level on §': 'Termine ce niveau en §',
+  // Textes repérés pendant la relecture complète
+  'Wave § cleared!': 'Vague § terminée !', 'Wave § of §': 'Vague § sur §', '+§ {gem} Gems': '+§ {gem} gemmes', '+§ {gem} Gems!': '+§ {gem} gemmes !', 'Total: § Gems': 'Total : § gemmes', '§ Gems': '§ gemmes',
+  'Reward +§ {gem}': 'Récompense +§ {gem}', 'Replay +§ {gem}': 'Rejouer +§ {gem}', 'ON': 'OUI', 'OFF': 'NON', '§/§': '§/§',
+  'Keep playing: the piggy needs § Gems': 'Continue de jouer : la tirelire a besoin de § gemmes', 'Piggy Bank (§ Gems)': 'Tirelire (§ gemmes)', 'Start with a level § champion': 'Commence avec un champion niveau §',
+  'COMBO x§': 'COMBO x§', 'Not enough coins': 'Pas assez de pièces',
+  '500 Gems + a level 2 champion at the start of every run (one-time)': '500 gemmes + un champion niveau 2 à chaque partie (une seule fois)',
+  'Start with a level § champion / lvl': 'Champion niveau § au départ / niv.',
+  'Nibbler Rush': 'Ruée des grignoteurs', 'Moonlit Boo': 'Boo au clair de lune', 'Dragon Nap': 'Sieste du dragon', 'Grumpkin Parade': 'Parade des Grognons', 'Foggy Fields': 'Champs brumeux', 'Sprinkle Storm': 'Tempête de vermicelles', 'Strawberry Moon': 'Lune fraise'
 });
+const known = (t, s) => { const r = t(s); return r !== s ? r : null; };
+root.PFI18N.RULES.push(
+  [/^BOSS! (.+)$/, (m, t) => 'BOSS ! ' + t(m[1])],
+  [/^Rare defender: (.+)!$/, (m, t) => 'Défenseur rare : ' + t(m[1]) + ' !'],
+  [/^(.+) - level (\d+)$/, (m, t) => t(m[1]) + ' - niveau ' + m[2]],
+  [/^(.+): received!$/, (m, t) => t(m[1]) + ' : reçu !'],
+  [/^Clear this level on (.+) first$/, (m, t) => 'Termine d\'abord ce niveau en ' + t(m[1])],
+  [/^Get it for (.+)$/, m => 'Obtenir pour ' + m[1]],
+  [/^(.+) (\+\d+ \{gem\})$/, (m, t) => known(t, m[1]) && t(m[1]) + ' ' + m[2]],
+  [/^(.+?)  x(\d+)$/, (m, t) => known(t, m[1]) && t(m[1]) + '  x' + m[2]],
+  [/^(\d+)\. (.+)$/, (m, t) => known(t, m[2]) && m[1] + '. ' + t(m[2])],
+  [/^(.+?): (.+)$/, (m, t) => known(t, m[1]) && known(t, m[2]) && t(m[1]) + ' : ' + t(m[2])],
+  [/^(.+?) - (.+)$/, (m, t) => known(t, m[1]) && t(m[1]) + ' - ' + t(m[2])]
+);
 })(window);

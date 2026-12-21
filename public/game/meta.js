@@ -66,6 +66,7 @@ function sanitize(raw) {
   if (raw.dt && typeof raw.dt === 'object') for (const k of Object.keys(raw.dt)) if (/^[mt]\d{1,2}$/.test(k)) { const v = Math.min(5, Math.max(0, Math.floor(+raw.dt[k] || 0))); if (v) s.dt[k] = v; }
   if (raw.chal && typeof raw.chal.last === 'string') s.chal.last = raw.chal.last.slice(0, 10);
   if (raw.set && typeof raw.set === 'object') for (const k of ['sfx', 'mus', 'vib']) if (raw.set[k] === false) s.set[k] = false;
+  if (raw.set && raw.set.fast === true) s.set.fast = true;
   s.tut = !!raw.tut; s.spellUsed = !!raw.spellUsed; s.infOpen = !!raw.infOpen; s.starter = !!raw.starter;
   s.q = sanitizeQuests(raw.q);
   if (raw.spin && typeof raw.spin === 'object') { s.spin.day = typeof raw.spin.day === 'string' ? raw.spin.day.slice(0, 10) : ''; s.spin.used = Math.min(9, Math.max(0, Math.floor(+raw.spin.used || 0))); }

@@ -5,7 +5,7 @@ function load(rel, ctx) { vm.runInContext(fs.readFileSync(path.join(__dirname, r
 const ctx = { console, Math }; ctx.globalThis = ctx; ctx.window = ctx; ctx.module = { exports: {} }; vm.createContext(ctx);
 ['../public/game/content.js', '../public/game/logic.js', '../public/game/meta.js', '../public/game/td.js'].forEach(f => load(f, ctx));
 const { TDGame, LEVELS, INFINITE, buildMap, MAPDEFS } = ctx.TD, M = ctx.MTMeta;
-const maps = MAPDEFS.map(d => buildMap(d.path, { roadHalf: 17, slots: 14 }));
+const maps = MAPDEFS.map(d => buildMap(d.path, { roadHalf: 17, slots: 14, clear: d.clear }));
 function bot(g, skill) {
   if (g.state === 'choose') { g.choose(Math.floor(g.rng() * g.choices.length)); return; }
   if (g.state !== 'play') return;

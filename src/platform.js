@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, RewardAdPluginEvents } from '@capacitor-community/admob';
 import { Purchases } from '@revenuecat/purchases-capacitor';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { App } from '@capacitor/app';
 
 /* ----- À REMPLIR AVANT LA SORTIE (voir README > RevenueCat) ----- */
 const CONFIG = {
@@ -87,10 +88,12 @@ async function scheduleReminder() {
     if (st.display !== 'granted') return false;
     await LocalNotifications.cancel({ notifications: [{ id: 1 }] });
     const at = new Date(); at.setDate(at.getDate() + 1); at.setHours(18, 30, 0, 0);
-    const fr = /^fr/i.test(navigator.language || '');
+    const fr = window.PFI18N ? window.PFI18N.lang === 'fr' : /^fr/i.test(navigator.language || '');
     await LocalNotifications.schedule({ notifications: [{ id: 1, title: 'Plushfort', body: fr ? 'Ton cadeau du jour et la roue de la chance t\u2019attendent ! \uD83E\uDDF8' : 'Your daily gift and the Lucky Spin are waiting! \uD83E\uDDF8', schedule: { at, allowWhileIdle: true } }] });
     return true;
   } catch (e) { return false; }
 }
 window.MTPlatform = { isNative, scheduleReminder, init, showRewarded, purchase, restore, price: id => prices[CONFIG.products[id]] || null };
+/* Bouton retour Android : pause en jeu, retour au menu ailleurs, quitte seulement depuis le menu. */
+if (isNative) App.addListener('backButton', () => { if (!window.PFBack || !window.PFBack()) App.exitApp(); });
 init();

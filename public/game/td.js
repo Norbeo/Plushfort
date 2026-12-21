@@ -33,6 +33,8 @@ function mulberry32(a) {
 }
 
 /* ---------- Carte : chemin + emplacements ---------- */
+/* zones réservées à l'interface : aperçu de vague en haut, bouton Auto en bas à droite */
+const AVOID = [[115, 0, 245, 105], [312, 534, 360, 640]];
 function buildMap(path, opts) {
   opts = opts || {};
   const roadHalf = opts.roadHalf || 17, nSlots = opts.slots || 14;
@@ -53,10 +55,10 @@ function buildMap(path, opts) {
   else {
     const samples = []; for (let d = 0; d <= total; d += 10) { const p = map.at(d); samples.push(p); }
     const distPath = (x, y) => { let m = 1e9; for (const s of samples) { const q = Math.hypot(s.x - x, s.y - y); if (q < m) m = q; } return m; };
-    const cand = [], b = opts.bounds || { x0: 26, x1: W - 26, y0: 74, y1: H - 92 }, clear = roadHalf + (opts.clear || 28);   // un socle ne touche jamais la route
+    const cand = [], b = opts.bounds || { x0: 26, x1: W - 26, y0: 110, y1: H - 92 }, clear = roadHalf + (opts.clear || 28);   // un socle ne touche jamais la route
     for (let x = b.x0; x <= b.x1; x += 6) for (let y = b.y0; y <= b.y1; y += 6) {
       if (distPath(x, y) < clear) continue;
-      if ((opts.avoid || []).some(r => x > r[0] - 22 && x < r[2] + 22 && y > r[1] - 22 && y < r[3] + 22)) continue;
+      if ((opts.avoid || AVOID).some(r => x > r[0] - 22 && x < r[2] + 22 && y > r[1] - 22 && y < r[3] + 22)) continue;
       let q = 0, dm = 1e9; for (const s of samples) { const dd = Math.hypot(s.x - x, s.y - y); if (dd < 100) q++; if (dd < dm) dm = dd; }
       cand.push({ x, y, q: q - Math.max(0, dm - clear - 6) * 0.6 });   // près de la route, mais pas collé
     }
@@ -116,7 +118,7 @@ const LEVELS = [
     story: 'Tiny Nibblers swarm down the lane. They are fast but fragile: Lancers skewer them by the dozen.' },
   { id: 3, name: 'Pumpkin Patch', waves: 10, diff: 11, unlock: U3, reward: 42, theme: 'autumn',
     story: 'Grumpkins roll out of the patch. Slow, grumpy, and really tough.' },
-  { id: 4, name: 'Flutter Sky', waves: 10, diff: 7, unlock: U4, reward: 50, miniboss: true, theme: 'sky',
+  { id: 4, name: 'Flutter Sky', waves: 10, diff: 8, unlock: U4, reward: 50, miniboss: true, theme: 'sky',
     story: 'Flutterbats fly straight for the gate. Archers have the best aim in the squad!' },
   { id: 5, name: 'Acorn Barracks', waves: 12, diff: 9, unlock: U5, reward: 58, theme: 'beach',
     story: 'Acorn Knights are wearing shiny armor. Arrows bounce - call in the Mages!' },
@@ -126,7 +128,7 @@ const LEVELS = [
     story: 'Shroom Healers patch up their friends. Pop them first or the wave never ends!' },
   { id: 8, name: 'Dragon Dunes', waves: 15, diff: 9, unlock: U8, reward: 110, boss: true, theme: 'desert',
     story: 'The Gumdrop Dragon woke up hungry. Hold the gate and keep your cool!' },
-  { id: 9, name: 'Frosty Peak', waves: 16, diff: 10, unlock: U9, reward: 130, miniboss: true, theme: 'snow',
+  { id: 9, name: 'Frosty Peak', waves: 16, diff: 9.3, unlock: U9, reward: 130, miniboss: true, theme: 'snow',
     story: 'A snowstorm hides General Grumble and his grumpy horde. Stay warm, stay merged.' },
   { id: 10, name: 'Candy Castle', waves: 20, diff: 11, unlock: U10, reward: 220, boss: true, bossKind: 'king', theme: 'castle',
     story: 'King Cavity rules the sugar castle. Beat him and the whole kingdom gets dessert!' },
