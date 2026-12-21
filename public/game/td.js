@@ -59,6 +59,7 @@ function buildMap(path, opts) {
     for (let x = b.x0; x <= b.x1; x += 6) for (let y = b.y0; y <= b.y1; y += 6) {
       if (distPath(x, y) < clear) continue;
       if ((opts.avoid || AVOID).some(r => x > r[0] - 22 && x < r[2] + 22 && y > r[1] - 22 && y < r[3] + 22)) continue;
+      if (Math.abs(x - map.end[0]) < 46 && y > map.end[1] - 52 && y < map.end[1] + 62) continue;   // la porte reste toujours visible
       let q = 0, dm = 1e9; for (const s of samples) { const dd = Math.hypot(s.x - x, s.y - y); if (dd < 100) q++; if (dd < dm) dm = dd; }
       cand.push({ x, y, q: q - Math.max(0, dm - clear - 6) * 0.6 });   // près de la route, mais pas collé
     }
@@ -75,7 +76,7 @@ function buildMap(path, opts) {
 }
 
 /* Chemin provisoire (spirale rectangulaire) utilisé tant qu'aucune carte peinte n'est fournie */
-const SPIRAL_PATH = [[-20, 92], [326, 92], [326, 500], [34, 500], [34, 176], [254, 176], [254, 420], [112, 420], [112, 256], [186, 256], [186, 336]];
+const SPIRAL_PATH = [[-20, 92], [326, 92], [326, 500], [34, 500], [34, 176], [254, 176], [254, 420], [112, 420], [112, 256], [186, 256], [186, 304]];
 
 
 /* ---------- Dix cartes dessinées en code (le décor est peint par-dessus, la route est tracée par le jeu) ---------- */
@@ -88,7 +89,7 @@ const MAPDEFS = [
   { id: 'swamp',  path: [[180, 66], [180, 150], [300, 150], [300, 260], [60, 260], [60, 370], [300, 370], [300, 470], [140, 470], [140, 400]] },
   { id: 'shroom', path: [[-20, 330], [90, 330], [90, 150], [200, 150], [200, 330], [310, 330], [310, 480], [180, 480], [180, 410], [250, 410]] },
   { id: 'desert', path: [[-20, 130], [120, 130], [120, 260], [240, 260], [240, 130], [326, 130], [326, 390], [200, 390], [200, 510], [50, 510], [50, 370]] },
-  { id: 'snow',   path: [[60, 66], [60, 170], [290, 170], [290, 250], [60, 250], [60, 330], [290, 330], [290, 410], [60, 410], [60, 500], [200, 500]] },
+  { id: 'snow',   path: [[60, 66], [60, 180], [180, 180], [180, 130], [310, 130], [310, 300], [60, 300], [60, 420], [310, 420], [310, 510], [170, 510]] },
   { id: 'castle', path: [[-20, 540], [330, 540], [330, 440], [30, 440], [30, 340], [330, 340], [330, 240], [30, 240], [30, 140], [250, 140], [250, 200]] },
 ];
 
@@ -118,7 +119,7 @@ const LEVELS = [
     story: 'Tiny Nibblers swarm down the lane. They are fast but fragile: Lancers skewer them by the dozen.' },
   { id: 3, name: 'Pumpkin Patch', waves: 10, diff: 11, unlock: U3, reward: 42, theme: 'autumn',
     story: 'Grumpkins roll out of the patch. Slow, grumpy, and really tough.' },
-  { id: 4, name: 'Flutter Sky', waves: 10, diff: 8, unlock: U4, reward: 50, miniboss: true, theme: 'sky',
+  { id: 4, name: 'Flutter Sky', waves: 10, diff: 10, unlock: U4, reward: 50, miniboss: true, theme: 'sky',
     story: 'Flutterbats fly straight for the gate. Archers have the best aim in the squad!' },
   { id: 5, name: 'Acorn Barracks', waves: 12, diff: 9, unlock: U5, reward: 58, theme: 'beach',
     story: 'Acorn Knights are wearing shiny armor. Arrows bounce - call in the Mages!' },
@@ -128,7 +129,7 @@ const LEVELS = [
     story: 'Shroom Healers patch up their friends. Pop them first or the wave never ends!' },
   { id: 8, name: 'Dragon Dunes', waves: 15, diff: 6.3, unlock: U8, reward: 110, boss: true, theme: 'desert',
     story: 'The Gumdrop Dragon woke up hungry. Hold the gate and keep your cool!' },
-  { id: 9, name: 'Frosty Peak', waves: 16, diff: 7.5, unlock: U9, reward: 130, miniboss: true, theme: 'snow',
+  { id: 9, name: 'Frosty Peak', waves: 16, diff: 8, unlock: U9, reward: 130, miniboss: true, theme: 'snow',
     story: 'A snowstorm hides General Grumble and his grumpy horde. Stay warm, stay merged.' },
   { id: 10, name: 'Candy Castle', waves: 20, diff: 11, unlock: U10, reward: 220, boss: true, bossKind: 'king', theme: 'castle',
     story: 'King Cavity rules the sugar castle. Beat him and the whole kingdom gets dessert!' },
