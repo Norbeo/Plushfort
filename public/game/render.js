@@ -185,7 +185,7 @@ function startAd(kind) {
   track('ad_start', { kind });
   const P = window.MTPlatform;
   if (P && P.isNative) {
-    if (save.vip && kind !== 'spin') { grantAd(kind); return; }
+    if (save.vip) { grantAd(kind); return; }
     ad = { kind, t: 0, pending: true };
     P.showRewarded().then(ok => { ad = null; if (ok) grantAd(kind); else toast('Ad unavailable, try again later'); }).catch(() => { ad = null; toast('Ad unavailable, try again later'); });
     return;
