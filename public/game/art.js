@@ -110,7 +110,11 @@ function drawRoad(g, map, theme) {
 function get(key, make) { return cache[key] || (cache[key] = make()); }
 const blank = mk(8, 8);
 function plain(theme) { const T = THEMES[theme] || THEMES.meadow, c = mk(360, 640), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, T.top); gr.addColorStop(1, T.bot); g.fillStyle = gr; g.fillRect(0, 0, 360, 640); return c; }
+/* version éclaircie d'une image (coup reçu), calculée une fois puis gardée */
+const fl = new Map();
+function flash(im, col) { const k = (col || '') + (im.src || ''); let c = fl.get(k); if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
 const API = {
+  flash,
   init, loading, THEMES, drawRoad, shade, mk, sparkle, star, poly, ell, rrect, OUT,
   defender(id, lvl) { return extImg(id + PF.rankOf(lvl)) || blank; },
   monster(id) { return extImg('m_' + id) || blank; },

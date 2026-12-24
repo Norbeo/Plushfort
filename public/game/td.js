@@ -131,7 +131,7 @@ const LEVELS = [
     story: 'The Gumdrop Dragon woke up hungry. Hold the gate and keep your cool!' },
   { id: 9, name: 'Frosty Peak', waves: 16, diff: 8, unlock: U9, reward: 130, miniboss: true, theme: 'snow',
     story: 'A snowstorm hides General Grumble and his grumpy horde. Stay warm, stay merged.' },
-  { id: 10, name: 'Candy Castle', waves: 20, diff: 11, unlock: U10, reward: 220, boss: true, bossKind: 'king', theme: 'castle',
+  { id: 10, name: 'Candy Castle', waves: 20, diff: 7.5, unlock: U10, reward: 220, boss: true, bossKind: 'king', theme: 'castle',
     story: 'King Cavity rules the sugar castle. Beat him and the whole kingdom gets dessert!' },
 ];
 const K_OK = k => !!TCFG.KINDS[k];

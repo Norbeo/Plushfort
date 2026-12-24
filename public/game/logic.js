@@ -225,6 +225,16 @@ class Game {
     return 'swap';
   }
 
+  /* Fusionne toutes les paires possibles, des plus petits niveaux aux plus grands. Retourne le nombre de fusions. */
+  autoMerge() {
+    if (this.state !== 'play') return 0; let n = 0;
+    for (let found = true; found && n < 60;) {
+      found = false; const l = []; this.board.forEach((row, r) => row.forEach((u, c) => u && l.push([r, c, u]))); l.sort((a, b) => a[2].lvl - b[2].lvl);
+      search: for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (this.canMerge(l[i][2], l[j][2])) { this.move(l[i][0], l[i][1], l[j][0], l[j][1]); n++; found = true; break search; }
+    }
+    return n;
+  }
+
   /* ---------- Combat ---------- */
   unitDmg(u) { return CFG.TYPES[u.type].dmg * Math.pow(CFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg; }
   cooldown(u) { return CFG.TYPES[u.type].cd * Math.pow(CFG.CD_PER_LVL, u.lvl - 1) / this.mods.rate; }

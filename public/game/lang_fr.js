@@ -105,6 +105,9 @@ Object.assign(root.PFI18N.FR, {
   'Start with a level § champion / lvl': 'Champion niveau § au départ / niv.',
   'Nibbler Rush': 'Ruée des grignoteurs', 'Moonlit Boo': 'Boo au clair de lune', 'Dragon Nap': 'Sieste du dragon', 'Grumpkin Parade': 'Parade des Grognons', 'Foggy Fields': 'Champs brumeux', 'Sprinkle Storm': 'Tempête de vermicelles', 'Strawberry Moon': 'Lune fraise'
 });
+Object.assign(root.PFI18N.FR, {
+  'New record: wave §!': 'Nouveau record : vague § !', 'Wave § (record: §)': 'Vague § (record : §)', 'Wave § reached': 'Vague § atteinte', 'Game in progress': 'Partie en cours', 'Give up': 'Abandonner'
+});
 const known = (t, s) => { const r = t(s); return r !== s ? r : null; };
 root.PFI18N.RULES.push(
   [/^BOSS! (.+)$/, (m, t) => 'BOSS ! ' + t(m[1])],

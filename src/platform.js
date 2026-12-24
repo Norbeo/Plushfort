@@ -96,4 +96,11 @@ async function scheduleReminder() {
 window.MTPlatform = { isNative, scheduleReminder, init, showRewarded, purchase, restore, price: id => prices[CONFIG.products[id]] || null };
 /* Bouton retour Android : pause en jeu, retour au menu ailleurs, quitte seulement depuis le menu. */
 if (isNative) App.addListener('backButton', () => { if (!window.PFBack || !window.PFBack()) App.exitApp(); });
+/* Version web : garde le jeu en mémoire pour y jouer sans connexion. */
+if (!isNative && 'serviceWorker' in navigator && window.isSecureContext) addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => {
+    const base = new URL('./', location.href).href, urls = performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(base));
+    if (r.active) r.active.postMessage({ keep: [base, ...new Set(urls)] });
+  }, 6000)).catch(() => {});
+});
 init();

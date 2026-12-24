@@ -20,11 +20,11 @@ function botMerge(g) {
   }
 }
 
-function play(seed, skill, hpMul, goal) {
-  const g = new Game(seed); if (hpMul) g.hpMul = hpMul;
+function play(seed, skill, hpMul, goal, setup) {
+  const g = new Game(seed); if (hpMul) g.hpMul = hpMul; if (setup) setup(g);
   const dt = 1 / 30;
   let react = 0, t = 0;
-  while (g.state !== 'over' && t < 3600 && !(goal && g.wave > goal)) {
+  while (g.state !== 'over' && t < 3600 && !(goal && (g.wave > goal || (g.state === 'choose' && g.wave >= goal)))) {
     t += dt;
     react -= dt;
     if (g.state === 'choose') {
@@ -49,7 +49,7 @@ function play(seed, skill, hpMul, goal) {
     // invariants
     if (!(g.gold >= 0) || !(g.wall >= 0) || Number.isNaN(g.gold)) throw new Error('invariant cassé');
   }
-  return { wave: g.wave, kills: g.kills, merges: g.merges, time: t };
+  return { won: !!goal && g.state !== 'over' && g.wave >= goal, wave: g.wave, kills: g.kills, merges: g.merges, time: t };
 }
 
 function stats(arr) {
@@ -58,7 +58,20 @@ function stats(arr) {
   return `min ${q(0)} | p25 ${q(.25)} | médiane ${q(.5)} | p75 ${q(.75)} | max ${q(1)}`;
 }
 
-if (process.env.LV) { const W = [8,8,10,10,12,12,14,15,16,20], M = process.env.LV.split(',').map(Number); M.forEach((m, i) => { let win = 0; for (let s = 1; s <= 30; s++) { const r = play(s, 1, m, W[i]); if (r.wave > W[i]) win++; } console.log('L' + (i + 1), 'x' + m, 'waves', W[i], 'wins', Math.round(win / 30 * 100) + '%'); }); process.exit(0); }
+/* Niveaux du mode Fusion : LV="mult1,...,mult10" WV="vagues1,...,vagues10" UP=none|mid|max N=40 node tools/sim.cjs
+   Sans LV/WV, les valeurs réelles sont lues dans render.js : on ne peut plus simuler autre chose que le jeu. */
+if (process.argv[2] === 'niveaux') {
+  const src = fs.readFileSync(path.join(__dirname, '../public/game/render.js'), 'utf8');
+  const wv = process.env.WV ? process.env.WV.split(',').map(Number) : [...src.slice(src.indexOf('const MLEVELS'), src.indexOf('const DIFFS')).matchAll(/waves: (\d+)/g)].map(m => +m[1]);
+  const mul = process.env.LV ? process.env.LV.split(',').map(Number) : /const MMUL = \[([^\]]+)\]/.exec(src)[1].split(',').map(Number);
+  const up = process.env.UP || 'none', skill = up === 'max' ? 1 : 0, N = +(process.env.N || 40);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/game/meta.js'), 'utf8'), ctx0);
+  const M = ctx0.MTMeta, save = M.defaultSave(); if (up !== 'none') for (const u of M.UPGRADES) save.ups[u.id] = up === 'max' ? u.max : Math.floor(u.max / 2);
+  const only = (process.env.ONLY || '').split(',').filter(Boolean).map(Number);
+  wv.forEach((w, i) => { if (only.length && !only.includes(i + 1)) return; let win = 0, tt = 0; for (let k = 1; k <= N; k++) { const r = play(k * 77 + i, skill, mul[i], w, g => M.applyMeta(g, save)); if (r.won) win++; tt += r.time; }
+    console.log(up, 'niv.' + (i + 1), w + ' vagues', 'x' + mul[i], Math.round(win / N * 100) + '%', (tt / N / 60).toFixed(1) + ' min'); });
+  process.exit(0);
+}
 for (const [label, skill] of [['bot appliqué', 1], ['bot distrait', 0]]) {
   const res = [];
   for (let s = 1; s <= 120; s++) res.push(play(s, skill));
