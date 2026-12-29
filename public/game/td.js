@@ -16,7 +16,7 @@ const TCFG = {
   SPELL_CD: 40, SPELL_FIRST: 18,
   TYPES: {}, KINDS: {},
 };
-for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; TCFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg + (id === 'bunny' ? 1 : id === 'kitty' ? 1 : id === 'pup' ? 2 : id === 'fox' ? 1 : id === 'penguin' ? 2 : 3), cd: d.cd + (id === 'bunny' ? 0.05 : id === 'kitty' ? 0.1 : id === 'pup' ? -0.05 : id === 'fox' ? -0.05 : id === 'penguin' ? -0.05 : 0), range: d.range, weight: d.weight, splash: d.tsplash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare }; }
+for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; TCFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg + (id === 'bunny' ? 1 : id === 'kitty' ? 1 : id === 'pup' ? 2 : id === 'fox' ? 1 : id === 'penguin' ? 2 : 3), cd: d.cd + (id === 'bunny' ? 0.05 : id === 'kitty' ? 0.1 : id === 'pup' ? -0.05 : id === 'fox' ? -0.05 : id === 'penguin' ? -0.05 : 0), range: d.range, weight: d.weight, splash: d.tsplash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare, steal: d.steal }; }
 for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; TCFG.KINDS[id] = { name: m.name, sprite: id, hp: m.hp, spd: m.spd, gold: m.gold, size: m.size, fly: m.fly, armor: m.armor, heals: m.heals, summons: m.summons, boss: m.boss, swarm: m.swarm, rage: m.rage, haste: m.haste, shell: m.shell }; }
 const KT = TCFG.KINDS;
 KT.slime.hp = 1; KT.nibbler.hp = 0.42; KT.nibbler.spd = 1.55; KT.nibbler.gold = 0.6; KT.shroom.hp = 1.5; KT.boar.hp = 4.2; KT.boar.spd = 0.7; KT.witchling.hp = 1.4; KT.witchling.spd = 1.05; KT.boo.spd = 1.3;
@@ -382,7 +382,7 @@ class TDGame {
     const out = [];
     this.units.forEach((u, i) => { if (!u) return; for (const j of this.neighbors(i)) {
       if (j < i) continue; const v = this.units[j], t = [u.type, v.type].sort().join('+');
-      const c = { 'bunny+kitty': '#ff9ad0', 'pup+pup': '#e8eef5', 'fox+penguin': '#ffb347', 'bunny+panda': '#fff2a8', 'kitty+panda': '#fff2a8', 'fox+panda': '#fff2a8', 'panda+pup': '#fff2a8', 'panda+penguin': '#fff2a8' }[t];
+      const c = { 'bunny+kitty': '#ff9ad0', 'pup+pup': '#e8eef5', 'fox+penguin': '#ffb347', 'bunny+panda': '#fff2a8', 'kitty+panda': '#fff2a8', 'fox+panda': '#fff2a8', 'panda+pup': '#fff2a8', 'panda+penguin': '#fff2a8', 'panda+raccoon': '#fff2a8' }[t];
       if (c) out.push([i, j, c]);
     } });
     return out;
@@ -429,6 +429,7 @@ class TDGame {
       let dm = dm0; if (e.sh > 0) { e.sh--; dm *= 0.15; if (!e.sh) { const ps = this.pos(e); this.fx.push({ k: 'pop', x: ps.x, y: ps.y, t: 0, life: 0.35 }); } }      // bouclier du scarabée
       e.hp -= dm * this.mult(u.type, e); e.flash = 0.08;
       if (e === first) { const pn = this.pos(e); this.fx.push({ k: 'num', v: Math.round(dm * this.mult(u.type, e)), x: pn.x, y: pn.y - 18, t: 0, life: 0.55 }); }
+      if (T.steal && this.rng() < T.steal + 0.02 * u.lvl) { const n = 1 + Math.floor(u.lvl / 3); this.gold += n; this.stolen = (this.stolen || 0) + n; this.fx.push({ k: 'coin', v: n, x: s.x, y: s.y - 40, t: 0, life: 0.8 }); }
       if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl) * sy.burn; }
       if (T.chill) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl + sy.freeze) { e.freeze = 0.7; const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_ice.png', x: pe.x, y: pe.y - 4, t: 0, life: 0.5, size: 40, rise: 0 }); } }
       if (T.holy) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_holy.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.4, size: 36, rise: 0, add: true }); }
@@ -453,6 +454,7 @@ class TDGame {
     else if (u.type === 'fox') { list.forEach(e => { e.burn = 5; e.burnD = d * 0.9; hit(e, d * 1.5); }); }
     else if (u.type === 'penguin') { list.forEach(e => { if (e.boss) e.chill = 3; else e.freeze = 2.2; e.flash = 0.25; }); }
     else if (u.type === 'panda') { this.wall = Math.min(this.wallMax, this.wall + 3); list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= this.rangeOf(u) * 1.5) hit(e, d * 4); }); }
+    else if (u.type === 'raccoon') { list.forEach(e => hit(e, d * 3)); const n = 15 + 2 * this.wave; this.gold += n; this.stolen = (this.stolen || 0) + n; this.fx.push({ k: 'coin', v: n, x: s.x, y: s.y - 40, t: 0, life: 1.2 }); }
     u.pw = TCFG.POWER_CD; u.kick = 0.3; this.fx.push({ k: 'merge', slot: si, t: 0, life: 0.7 });
     this.events.push({ t: 'power', type: u.type }); return true;
   }

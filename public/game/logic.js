@@ -13,7 +13,7 @@ const CFG = {
   DMG_PER_LVL: 2.2, CD_PER_LVL: 0.96,
   TYPES: {}, KINDS: {},
 };
-for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; CFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg, cd: d.cd, weight: d.weight, splash: d.splash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare }; }
+for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; CFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg, cd: d.cd, weight: d.weight, splash: d.splash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare, steal: d.steal }; }
 /* Mode Merge : pas d'armure ni de vol (voies verticales) */
 for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; CFG.KINDS[id] = { name: m.name, hp: m.hp, spd: m.spd, gold: m.gold, boss: m.boss, size: m.size, color: m.color }; }
 CFG.KINDS.dragon.hp = 16; CFG.KINDS.dragon.spd = 0.5; CFG.KINDS.general.hp = 8; CFG.KINDS.general.spd = 0.5; CFG.KINDS.king.hp = 26; CFG.KINDS.king.spd = 0.4;
@@ -258,6 +258,7 @@ class Game {
     } else hits.push([first, d]);
     for (const [e, dm] of hits) {
       e.hp -= dm; e.flash = 0.08;
+      if (T.steal && this.rng() < T.steal + 0.02 * u.lvl) { const n = 1 + Math.floor(u.lvl / 3); this.gold += n; this.stolen = (this.stolen || 0) + n; this.fx.push({ k: 'coin', v: n, c, r, t: 0, life: 0.8 }); }
       if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl); }
       if (T.chill) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl) e.freeze = 0.7; }
     }

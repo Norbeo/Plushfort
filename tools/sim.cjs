@@ -66,7 +66,7 @@ if (process.argv[2] === 'niveaux') {
   const mul = process.env.LV ? process.env.LV.split(',').map(Number) : /const MMUL = \[([^\]]+)\]/.exec(src)[1].split(',').map(Number);
   const up = process.env.UP || 'none', skill = up === 'max' ? 1 : 0, N = +(process.env.N || 40);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/game/meta.js'), 'utf8'), ctx0);
-  const M = ctx0.MTMeta, save = M.defaultSave(); if (process.env.MAS) for (const id of ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda']) save.mas[id] = +process.env.MAS; if (up !== 'none') for (const u of M.UPGRADES) save.ups[u.id] = up === 'max' ? u.max : Math.floor(u.max / 2);
+  const M = ctx0.MTMeta, save = M.defaultSave(); if (process.env.MAS) for (const id of ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda', 'raccoon']) save.mas[id] = +process.env.MAS; if (up !== 'none') for (const u of M.UPGRADES) save.ups[u.id] = up === 'max' ? u.max : Math.floor(u.max / 2);
   const only = (process.env.ONLY || '').split(',').filter(Boolean).map(Number);
   wv.forEach((w, i) => { if (only.length && !only.includes(i + 1)) return; let win = 0, tt = 0; for (let k = 1; k <= N; k++) { const r = play(k * 77 + i, skill, mul[i], w, g => M.applyMeta(g, save)); if (r.won) win++; tt += r.time; }
     console.log(up, 'niv.' + (i + 1), w + ' vagues', 'x' + mul[i], Math.round(win / N * 100) + '%', (tt / N / 60).toFixed(1) + ' min'); });

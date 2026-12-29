@@ -242,8 +242,8 @@ function bgFor(theme, map, key, road) {
 }
 function paintBg(ctx, theme, map, key) { const b = A.background(theme, map, key); ctx.drawImage(b.img, 0, 0, W, H); const v = ctx.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 420); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,6,20,0.38)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
 function drawShot(type, x0, y0, x, y, lvl, alpha) {
-  const im = A.ext('pj_' + ({ bunny: 'arrow', kitty: 'magic', pup: 'lance', fox: 'fire', penguin: 'ice', panda: 'holy' }[type] || 'arrow')); if (!im) return;
-  const w = 26 + lvl * 1.6, h = w * im.height / im.width, a = Math.atan2(y - y0, x - x0) || 0;
+  const im = type === 'raccoon' ? A.ext('ic_coin') : A.ext('pj_' + ({ bunny: 'arrow', kitty: 'magic', pup: 'lance', fox: 'fire', penguin: 'ice', panda: 'holy' }[type] || 'arrow')); if (!im) return;
+  const w = (type === 'raccoon' ? 15 : 26) + lvl * (type === 'raccoon' ? 0.8 : 1.6), h = w * im.height / im.width, a = Math.atan2(y - y0, x - x0) || 0;
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(im, -w * 0.75, -h / 2, w, h); ctx.restore();
 }
 function sprite(im, cx, cy, h, flash) {
@@ -322,7 +322,7 @@ function drawMon(en, p) {
   ctx.restore();
   if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#e8336f' : '#37a935'); }
 }
-const HITC = { bunny: ['#9be37a', '#fff'], kitty: ['#ff7eb6', '#ffd1e8'], pup: ['#dfe6ee', '#fff'], fox: ['#ffb347', '#ff6a2e'], penguin: ['#9fe3ff', '#fff'], panda: ['#fff2a8', '#fff'] };
+const HITC = { bunny: ['#9be37a', '#fff'], kitty: ['#ff7eb6', '#ffd1e8'], pup: ['#dfe6ee', '#fff'], fox: ['#ffb347', '#ff6a2e'], penguin: ['#9fe3ff', '#fff'], panda: ['#fff2a8', '#fff'], raccoon: ['#ffd84d', '#fff2a8'] };
 function hitFx(type, x, y) { const c = HITC[type] || ['#fff', '#ffd84d']; burst(x, y, 9, c, 95, 0.4, 3); }
 /* ---------- Aperçu de vague, synergies, pouvoirs, ciblage ---------- */
 const TGT = ['first', 'strong', 'last'], TGTN = { first: 'Target: first', strong: 'Target: strongest', last: 'Target: last' };
@@ -371,6 +371,7 @@ function drawFxTD() {
       const s = game.map.slots[f.slot]; if (!s) continue; const T = PF.DEF[f.type]; const x = s.x + (f.tx - s.x) * Math.min(1, k * 2.2), y = s.y - 14 + (f.ty - 14 - s.y + 14) * Math.min(1, k * 2.2);
       drawShot(f.type, s.x, s.y - 14, x, y, f.lvl, 1 - k * 0.6);
       if (k >= 0.45 && !f._hit) { f._hit = 1; hitFx(f.type, f.tx, f.ty - 14); }
+    } else if (f.k === 'coin') { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k * k); text('+' + f.v + ' {coin}', f.x, f.y - k * 26, 15, '#ffd84d', 'center', 800); ctx.restore();
     } else if (f.k === 'num') {
       ctx.save(); ctx.globalAlpha = 1 - k * k; text(String(f.v), f.x, f.y - 16 * k, 11, '#fff', 'center', 800); ctx.restore();
     } else if (f.k === 'merge') {
@@ -486,6 +487,7 @@ const CL = (function () {
       if (f.k === 'shot') { const T = PF.DEF[f.type], p = cellCenter(f.r, f.c), tx = f.tc * CW + CW / 2, ty = LANE_Y + f.y, e = Math.min(1, k * 2); const x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e; drawShot(f.type, p.x, p.y, x, y, f.lvl, 1 - k * 0.5);  if (e >= 1 && !f._hit) { f._hit = 1; hitFx(f.type, tx, ty); } }
       else if (f.k === 'merge') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.arc(p.x, p.y, 16 + k * 34, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) burst(p.x, p.y, 14, ['#ffd84d', '#ff7eb6', '#8fd8ff', '#fff'], 110, 0.7, 3.4); }
       else if (f.k === 'pop') { const x = f.c * CW + CW / 2, y = LANE_Y + f.y; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 10, 8 + k * 20, 0, TAU); ctx.stroke(); ctx.restore(); if (f.t < 0.03) { burst(x, y - 10, 6, ['#fff', '#ffe27a', '#ff9ac8'], 80, 0.5, 3); AUDIO.play('kill'); } }
+      else if (f.k === 'coin') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k * k); text('+' + f.v + ' {coin}', p.x, p.y - 24 - k * 24, 14, '#ffd84d', 'center', 800); ctx.restore(); }
       else if (f.k === 'combo') { const p = cellCenter(f.r, f.c); ctx.save(); ctx.globalAlpha = 1 - k; text('+' + f.b + ' {coin}', p.x, p.y - 26 - k * 30, 15, '#ffd84d', 'center', 800); ctx.restore(); }
     }
   }
@@ -667,7 +669,7 @@ let walkers = null, walkT = 0;
 function drawMenu() {
   const key = bgKey(0); if (!key) bgMenu('meadow');
   // personnages décoratifs
-  const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'];
+  const crew = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda', 'raccoon'];
   if (key) { // héros aléatoires qui se promènent dans le décor
     const ids = Object.keys(PF.DEF), lvls = [1, 3, 5, 7];
     // jamais deux fois la même classe à l'écran, ni deux fois le même niveau côte à côte
@@ -751,7 +753,7 @@ function drawUps() {
 const CHR = { x: 288, y: 62, w: 62, h: 70 };
 let castSel = 0, heroTab = 0, heroSel = 'bunny', skinSel = 0, evoPop = null, slowT = 0;
 const HT = [{ x: 12, y: 58, w: 164, h: 36 }, { x: 184, y: 58, w: 164, h: 36 }];
-const heroCard = i => ({ x: 12 + (i % 2) * 172, y: 104 + Math.floor(i / 2) * 158, w: 164, h: 150 });
+const heroCard = i => ({ x: 10 + (i % 3) * 115, y: 104 + Math.floor(i / 3) * 158, w: 110, h: 150 });
 const skinCard = i => ({ x: 14 + i * 84, y: 412, w: 80, h: 104 });
 const castCard = i => ({ x: 14 + (i % 3) * 113, y: 330 + Math.floor(i / 3) * 122, w: 106, h: 114 });
 const HACT = { x: 60, y: 528, w: 240, h: 46 }, CASTN = ['Stone', 'Rose', 'Azure', 'Jade', 'Midnight', 'Gold'];
@@ -765,8 +767,8 @@ function drawHeroes() {
   if (heroTab === 0) PF.DEF_IDS.forEach((id, i) => {
     const r = heroCard(i), kn = known(id), mi = M.masInfo(save, id), rk = Math.max(1, save.evo[id] || 1), im = A.defender(id, rk * 2 - 1, save.skin[id]);
     panel(r.x, r.y, r.w, r.h, { r: 16, flat: true }); shadow(r.x + r.w / 2, r.y + 92, 30); sprite(kn ? im : A.silhouette(A.defender(id, 1, 0)), r.x + r.w / 2, r.y + 52 + Math.sin(now * 2.4 + i) * 1.5, 88);
-    dark(kn ? PF.DEF[id].name : '???', r.x + r.w / 2, r.y + 107, 13, 'center', 800, '#8a2410');
-    if (kn) { dark('Mastery ' + mi.lvl, r.x + 14, r.y + 126, 10.5, 'left', 800); bar(r.x + 14, r.y + 133, r.w - 28, 9, mi.frac, PF.DEF[id].color); for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(r.x + r.w - 46 + k * 11, r.y + 126, 3.6, 0, TAU); ctx.fillStyle = k < rk ? '#e8336f' : '#bba98a'; ctx.fill(); } } else dark('Rare: meet it in battle', r.x + r.w / 2, r.y + 128, 10.5, 'center', 700);
+    fit2(kn ? PF.DEF[id].name : '???', r.x + r.w / 2, r.y + 107, 12.5, r.w - 14);
+    if (kn) { dark('Lv. ' + mi.lvl, r.x + 11, r.y + 125, 10.5, 'left', 800); bar(r.x + 11, r.y + 133, r.w - 22, 9, mi.frac, PF.DEF[id].color); for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(r.x + r.w - 46 + k * 11, r.y + 126, 3.6, 0, TAU); ctx.fillStyle = k < rk ? '#e8336f' : '#bba98a'; ctx.fill(); } } else dark('Rare', r.x + r.w / 2, r.y + 127, 11, 'center', 700);
     if (newSkinOf(id)) redDot(r.x + r.w - 10, r.y + 10);
   });
   else {

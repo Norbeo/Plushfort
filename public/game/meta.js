@@ -68,7 +68,7 @@ function sanitize(raw) {
   if (raw.chal && typeof raw.chal.last === 'string') s.chal.last = raw.chal.last.slice(0, 10);
   if (raw.set && typeof raw.set === 'object') for (const k of ['sfx', 'mus', 'vib']) if (raw.set[k] === false) s.set[k] = false;
   if (raw.set && raw.set.fast === true) s.set.fast = true;
-  const HID = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'], int = (v, mx) => Math.min(mx, Math.max(0, Math.floor(+v || 0))), ob = v => (v && typeof v === 'object') ? v : {};
+  const HID = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda', 'raccoon'], int = (v, mx) => Math.min(mx, Math.max(0, Math.floor(+v || 0))), ob = v => (v && typeof v === 'object') ? v : {};
   s.xp = int(raw.xp, 1e7); s.bestTd = int(raw.bestTd, 9999); s.chest.t = int(ob(raw.chest).t, 6); s.chest.m = int(ob(raw.chest).m, 4);
   for (const id of HID) { const m = int(ob(raw.mas)[id], 1e6), e = int(ob(raw.evo)[id], 4), o = int(ob(raw.own)[id], 15); if (m) s.mas[id] = m; if (e) s.evo[id] = e; if (o) s.own[id] = o; }
   for (const id of HID) { const k = int(ob(raw.skin)[id], 3); if (k && skinOwned(s, id, k)) s.skin[id] = k; }
@@ -90,7 +90,7 @@ function sanitize(raw) {
 /* ---------- Maîtrise des héros : chaque fusion rapporte des points au héros fusionné ----------
    +1 % de dégâts par niveau (10 max). Les tenues se débloquent par la maîtrise OU avec des gemmes. */
 const MAS_MAX = 10, masNeed = l => 10 * l * (l - 1);                 // total de points pour atteindre le niveau l : 20, 60, 120 ... 900
-const RARES = { fox: 3, penguin: 3, panda: 3 };                       // héros rares : points x3
+const RARES = { fox: 3, penguin: 3, panda: 3, raccoon: 3 };                       // héros rares : points x3
 const SKINS = [null, { n: 'Variant', mas: 3, cost: 150 }, { n: 'Shadow', mas: 6, cost: 350 }, { n: 'Golden', mas: 10, cost: 800 }];
 function masInfo(save, id) { const p = save.mas[id] || 0; let l = 1; while (l < MAS_MAX && p >= masNeed(l + 1)) l++; const a = masNeed(l), b = masNeed(l + 1); return { lvl: l, frac: l >= MAS_MAX ? 1 : (p - a) / (b - a), cur: p - a, need: b - a }; }
 function masAdd(save, mt) { const ups = []; for (const id of Object.keys(mt)) { if (!(mt[id] > 0)) continue; const a = masInfo(save, id).lvl; save.mas[id] = (save.mas[id] || 0) + mt[id] * (RARES[id] || 1); const b = masInfo(save, id).lvl; if (b > a) ups.push({ id, lvl: b }); } return ups; }

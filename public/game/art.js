@@ -115,7 +115,7 @@ const fl = new Map();
 function flash(im, col) { const k = (col || '') + (im.src || ''); let c = im.src ? fl.get(k) : null; if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
 /* ---------- Tenues et couleurs de château : recoloriage des images existantes, calculé une fois puis gardé ----------
    Calcul pixel par pixel (et non ctx.filter, absent de Safari/iOS). */
-const HUE = { bunny: 170, kitty: 55, pup: 150, fox: 195, penguin: 140, panda: 130 };        // rotation de teinte de la 1re tenue
+const HUE = { bunny: 170, kitty: 55, pup: 150, fox: 195, penguin: 140, panda: 130, raccoon: 100 };        // rotation de teinte de la 1re tenue
 const RAMP = { shadow: [[14, 8, 30], [58, 32, 104], [128, 84, 206], [226, 200, 255]], gold: [[44, 20, 6], [150, 84, 14], [244, 180, 44], [255, 248, 206]] };
 const CASTLE = [null, [255, 150, 185], [120, 180, 255], [125, 215, 160], [120, 90, 190], [255, 205, 85]];
 const rc = new Map();

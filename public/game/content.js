@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PLUSHFORT — contenu partagé : défenseurs (6 classes x 4 évolutions) et monstres
+   PLUSHFORT — contenu partagé : défenseurs (7 classes x 4 évolutions) et monstres
    Pure donnée : utilisée par logic.js (mode Merge), td.js (mode Aventure) et le rendu.
    ============================================================ */
 (function (root) {
@@ -20,6 +20,8 @@ const DEF = {
              desc: 'Slows and freezes monsters. Rare!' },
   panda:   { name: 'Panda Paladin',  short: 'Paladin', color: '#ffd84d', dark: '#b8870b', weight: 0.5, dmg: 11, cd: 1.0,  range: 92,  splash: 45, tsplash: 24, holy: true, rare: true,
              desc: 'Holy light, strong vs ghosts. Rare!' },
+  raccoon: { name: 'Raccoon Rogue',  short: 'Rogue',   color: '#5fbf5a', dark: '#2c6b2f', weight: 0.5, dmg: 8,  cd: 0.75, range: 108, steal: 0.1, rare: true,
+             desc: 'Shots can steal coins. Rare!' },
 };
 /* Les ids de classes pilotent aussi les sons de tir : shot_<id> */
 const DEF_IDS = Object.keys(DEF);
@@ -80,9 +82,9 @@ const TIPS = {
 
 /* Efficacité par type de dégâts selon l'armure du monstre */
 const VS = {
-  plate: { bunny: 0.5, kitty: 1.4, pup: 0.6, fox: 1.1, penguin: 1, panda: 1 },
-  ghost: { bunny: 0.6, kitty: 1.4, pup: 0.6, fox: 1.2, penguin: 1.2, panda: 1.6 },
-  fly:   { bunny: 1.4, kitty: 1, pup: 0, fox: 1, penguin: 1, panda: 0.6 },
+  plate: { bunny: 0.5, kitty: 1.4, pup: 0.6, fox: 1.1, penguin: 1, panda: 1, raccoon: 0.8 },
+  ghost: { bunny: 0.6, kitty: 1.4, pup: 0.6, fox: 1.2, penguin: 1.2, panda: 1.6, raccoon: 0.9 },
+  fly:   { bunny: 1.4, kitty: 1, pup: 0, fox: 1, penguin: 1, panda: 0.6, raccoon: 1.2 },
 };
 
 root.PF = { DEF, DEF_IDS, RANKS, rankOf, MON, INF_POOL, TIPS, VS };

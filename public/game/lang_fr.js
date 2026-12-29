@@ -106,6 +106,7 @@ Object.assign(root.PFI18N.FR, {
   'Nibbler Rush': 'Ruée des grignoteurs', 'Moonlit Boo': 'Boo au clair de lune', 'Dragon Nap': 'Sieste du dragon', 'Grumpkin Parade': 'Parade des Grognons', 'Foggy Fields': 'Champs brumeux', 'Sprinkle Storm': 'Tempête de vermicelles', 'Strawberry Moon': 'Lune fraise'
 });
 Object.assign(root.PFI18N.FR, {
+  'Raccoon Rogue': 'Raton voleur', 'Rogue': 'Voleur', 'Rare': 'Rare', 'Shots can steal coins. Rare!': 'Ses tirs volent parfois des pièces. Rare !',
   'Quill Bandit': 'Bandit piquant', 'Lantern Moth': 'Papillon-lanterne', 'Beetle Knight': 'Chevalier scarabée', 'Owl Queen': 'Reine Hibou', 'Chapter 1': 'Chapitre 1', 'Chapter 2': 'Chapitre 2', 'Chapter 2: the Night Realm': 'Chapitre 2 : le Royaume de la Nuit', 'Opens with 20 stars or level 10': 'S\'ouvre avec 20 étoiles ou au niveau 10 battu',
   'Sprints when wounded. Finish it quickly!': 'Il détale une fois blessé. Achève-le vite !', 'Its lantern makes nearby monsters run. Shoot it down first!': 'Sa lanterne fait courir ses voisins. Abats-le en premier !', 'Its shield soaks up the first 6 hits. Fast heroes break it!': 'Son bouclier absorbe les 6 premiers coups. Les héros rapides le brisent !', 'BOSS! The Owl Queen spreads her wings!': 'BOSS ! La Reine Hibou déploie ses ailes !',
   'Moonlit Woods': 'Bois au clair de lune', 'Lantern Marsh': 'Marais aux lanternes', 'Starlit Shore': 'Rivage étoilé', 'Glowcap Grotto': 'Grotte luisante', 'Throne of the Moon': 'Trône de la Lune',
