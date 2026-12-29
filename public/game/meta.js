@@ -49,7 +49,8 @@ const SPIN_ADS = 3;       // tours supplémentaires par jour via pub
 
 function defaultSave() {
   return { v: 2, gems: 0, ups: {}, best: 0, vip: false, runs: 0, daily: { last: '', streak: 0 }, chal: { last: '' },
-    prog: {}, mprog: {}, dt: {}, set: { sfx: true, mus: true, vib: true }, tut: false, spellUsed: false, seen: {}, infOpen: false, starter: false, q: null, st: { merges: 0, kills: 0 }, ach: {}, spin: { day: '', used: 0 }, piggy: 0, bestTd: 0 };
+    prog: {}, mprog: {}, dt: {}, set: { sfx: true, mus: true, vib: true }, tut: false, spellUsed: false, seen: {}, infOpen: false, starter: false, q: null, st: { merges: 0, kills: 0 }, ach: {}, spin: { day: '', used: 0 }, piggy: 0, bestTd: 0,
+    xp: 0, mas: {}, evo: {}, skin: {}, own: {}, castle: 0, chest: { t: 0, m: 0 } };
 }
 function sanitize(raw) {
   const s = defaultSave();
@@ -67,6 +68,11 @@ function sanitize(raw) {
   if (raw.chal && typeof raw.chal.last === 'string') s.chal.last = raw.chal.last.slice(0, 10);
   if (raw.set && typeof raw.set === 'object') for (const k of ['sfx', 'mus', 'vib']) if (raw.set[k] === false) s.set[k] = false;
   if (raw.set && raw.set.fast === true) s.set.fast = true;
+  const HID = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'], int = (v, mx) => Math.min(mx, Math.max(0, Math.floor(+v || 0))), ob = v => (v && typeof v === 'object') ? v : {};
+  s.xp = int(raw.xp, 1e7); s.bestTd = int(raw.bestTd, 9999); s.chest.t = int(ob(raw.chest).t, 4); s.chest.m = int(ob(raw.chest).m, 4);
+  for (const id of HID) { const m = int(ob(raw.mas)[id], 1e6), e = int(ob(raw.evo)[id], 4), o = int(ob(raw.own)[id], 15); if (m) s.mas[id] = m; if (e) s.evo[id] = e; if (o) s.own[id] = o; }
+  for (const id of HID) { const k = int(ob(raw.skin)[id], 3); if (k && skinOwned(s, id, k)) s.skin[id] = k; }
+  { const k = int(raw.castle, 5); if (castleOwned(s, k)) s.castle = k; }
   s.tut = !!raw.tut; s.spellUsed = !!raw.spellUsed; s.infOpen = !!raw.infOpen; s.starter = !!raw.starter;
   s.q = sanitizeQuests(raw.q);
   if (raw.spin && typeof raw.spin === 'object') { s.spin.day = typeof raw.spin.day === 'string' ? raw.spin.day.slice(0, 10) : ''; s.spin.used = Math.min(9, Math.max(0, Math.floor(+raw.spin.used || 0))); }
@@ -81,9 +87,31 @@ function sanitize(raw) {
   return s;
 }
 
+/* ---------- Maîtrise des héros : chaque fusion rapporte des points au héros fusionné ----------
+   +1 % de dégâts par niveau (10 max). Les tenues se débloquent par la maîtrise OU avec des gemmes. */
+const MAS_MAX = 10, masNeed = l => 10 * l * (l - 1);                 // total de points pour atteindre le niveau l : 20, 60, 120 ... 900
+const RARES = { fox: 3, penguin: 3, panda: 3 };                       // héros rares : points x3
+const SKINS = [null, { n: 'Variant', mas: 3, cost: 150 }, { n: 'Shadow', mas: 6, cost: 350 }, { n: 'Golden', mas: 10, cost: 800 }];
+function masInfo(save, id) { const p = save.mas[id] || 0; let l = 1; while (l < MAS_MAX && p >= masNeed(l + 1)) l++; const a = masNeed(l), b = masNeed(l + 1); return { lvl: l, frac: l >= MAS_MAX ? 1 : (p - a) / (b - a), cur: p - a, need: b - a }; }
+function masAdd(save, mt) { const ups = []; for (const id of Object.keys(mt)) { if (!(mt[id] > 0)) continue; const a = masInfo(save, id).lvl; save.mas[id] = (save.mas[id] || 0) + mt[id] * (RARES[id] || 1); const b = masInfo(save, id).lvl; if (b > a) ups.push({ id, lvl: b }); } return ups; }
+const skinOwned = (save, id, k) => !k || masInfo(save, id).lvl >= SKINS[k].mas || !!((save.own[id] || 0) & (1 << k));
+function skinBuy(save, id, k) { if (!SKINS[k] || skinOwned(save, id, k) || save.gems < SKINS[k].cost) return false; save.gems -= SKINS[k].cost; save.own[id] = (save.own[id] || 0) | (1 << k); return true; }
+/* ---------- Niveau du joueur : monte à chaque partie, victoire ou défaite ---------- */
+const xpNeed = l => 80 + 40 * (l - 1), CASTLES = [0, 3, 6, 10, 15, 20];   // CASTLES : niveau requis par couleur de château
+function plInfo(xp) { let l = 1, r = Math.max(0, xp | 0); while (r >= xpNeed(l) && l < 999) { r -= xpNeed(l); l++; } return { lvl: l, cur: r, need: xpNeed(l), frac: r / xpNeed(l) }; }
+const lvlGems = l => 10 + 2 * Math.min(20, l);
+function xpAdd(save, n) { const a = plInfo(save.xp).lvl; save.xp += Math.max(0, Math.floor(n)); const b = plInfo(save.xp).lvl; let g = 0; for (let l = a + 1; l <= b; l++) g += lvlGems(l); save.gems += g; return { from: a, to: b, gems: g }; }
+const castleOwned = (save, k) => k >= 0 && k < CASTLES.length && plInfo(save.xp).lvl >= CASTLES[k];
+/* ---------- Coffres d'étoiles : un palier après l'autre, par mode ---------- */
+const CHESTS = [[6, 40], [14, 80], [22, 140], [30, 250]];
+const starSum = (save, m) => { const p = m === 'm' ? save.mprog : save.prog; return Object.keys(p).reduce((a, k) => a + p[k], 0); };
+function chestInfo(save, m) { const i = save.chest[m], n = starSum(save, m); return i >= CHESTS.length ? { done: true, stars: n } : { stars: n, need: CHESTS[i][0], gems: Math.round(CHESTS[i][1] * (save.vip ? 1.5 : 1)), ready: n >= CHESTS[i][0] }; }
+function chestClaim(save, m) { const c = chestInfo(save, m); if (!c.ready) return 0; save.chest[m]++; save.gems += c.gems; return c.gems; }
+
 /* Applique les améliorations achetées à une partie neuve (avant le premier tir). */
 function applyMeta(g, save) {
   for (const u of UPGRADES) { const l = save.ups[u.id] || 0; if (l > 0) u.apply(g, l); }
+  g.mods.mast = {}; for (const id of Object.keys(save.mas)) g.mods.mast[id] = 1 + 0.01 * (masInfo(save, id).lvl - 1);
   if (save.starter) g.addUnit(g.randomType(), 2);
   if (save.vip) g.adMax = 2, g.adLeft = 2;
 }
@@ -226,6 +254,7 @@ function statsAdd(save, merges, kills) { save.st.merges += Math.max(0, merges | 
 root.MTMeta = { UPGRADES, PRODUCTS, DAILY, upCost, defaultSave, sanitize, applyMeta, gemsFor,
   buyUpgrade, buyProduct, WHEEL, SPIN_ADS, PIGGY_CAP, PIGGY_MIN, PIGGY_PRICE, breakPiggy, piggyAdd, spinStatus, spinPick, spinApply, dailyStatus, claimDaily, dayAdd,
   QREWARD, QBONUS, questsFor, questText, questProgress, questReady, claimQuest, claimQuestBonus, questDouble, questBadge,
+  MAS_MAX, SKINS, masInfo, masAdd, skinOwned, skinBuy, plInfo, xpAdd, lvlGems, CASTLES, castleOwned, CHESTS, chestInfo, chestClaim,
   ACHS, achVal, achReady, claimAch, achBadge, statsAdd };
 if (typeof module !== 'undefined' && module.exports) module.exports = root.MTMeta;
 })(typeof window !== 'undefined' ? window : globalThis);

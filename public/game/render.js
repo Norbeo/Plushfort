@@ -79,7 +79,7 @@ const R = {
   pause: { x: 312, y: 6, w: 40, h: 38 }, bon: { x: 312, y: 50, w: 40, h: 26 },
   gear: { x: 8, y: 8, w: 40, h: 40 }, chal: { x: 146, y: 8, w: 40, h: 40 }, quests: { x: 54, y: 8, w: 40, h: 40 }, ach: { x: 100, y: 8, w: 40, h: 40 },
   adv: { x: 40, y: 312, w: 280, h: 58 }, rush: { x: 40, y: 380, w: 280, h: 50 }, inf: { x: 40, y: 438, w: 280, h: 42 },
-  ups: { x: 20, y: 580, w: 100, h: 48 }, shop: { x: 130, y: 580, w: 100, h: 48 }, wheel: { x: 240, y: 580, w: 100, h: 48 },
+  heroes: { x: 8, y: 580, w: 80, h: 48 }, ups: { x: 96, y: 580, w: 80, h: 48 }, shop: { x: 184, y: 580, w: 80, h: 48 }, wheel: { x: 272, y: 580, w: 80, h: 48 }, lvl: { x: 192, y: 8, w: 70, h: 40 },
   daily: { x: 30, y: 492, w: 300, h: 56 }, back: { x: 100, y: 588, w: 160, h: 44 },
   lvBack: { x: 16, y: 584, w: 130, h: 46 }, lvPlay: { x: 156, y: 584, w: 188, h: 46 },
   payOk: { x: 56, y: 372, w: 118, h: 46 }, payNo: { x: 186, y: 372, w: 118, h: 46 },
@@ -117,11 +117,12 @@ function noteRare(list, TY) {
   for (const u of list) { if (!u) continue; const T = TY[u.type]; if (T && T.rare && !save.seen[u.type]) { save.seen[u.type] = 1; persist(); if (scene === 'game' || scene === 'classic') banner = { s: T.name, sub: 'Rare defender discovered!', t: 3 }; else toast('Rare defender: ' + T.name + '!'); buzz(30); break; } }
 }
 function burst(x, y, n, cols, spd, life, size) {
+  if (parts.length > 220) n = Math.min(n, 3);        // plafond : reste fluide en plein combat
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = (0.4 + Math.random()) * (spd || 90); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, life: (life || 0.6) * (0.7 + Math.random() * 0.6), c: cols[(Math.random() * cols.length) | 0], r: (size || 3) * (0.6 + Math.random() * 0.8), s: Math.random() < 0.4 }); }
 }
 
 /* ---------- Démarrage des parties ---------- */
-function startAny() { paused = false; settled = false; drag = null; ad = null; sel = null; banner = null; speed = save.set.fast ? 2 : 1; bonView = false; }
+function startAny() { evoPop = null; slowT = 0; paused = false; settled = false; drag = null; ad = null; sel = null; banner = null; speed = save.set.fast ? 2 : 1; bonView = false; }
 function useBoost(G, L) { if (!save.boost) return; save.boost = false; persist(); G.mods.dmg *= 1.3; G.gold += 40; G._boosted = true; track('boost_used', { level: L ? L.id : 0 }); }
 function newGame(level, forceMap) {
   if (A.loading() && scene === 'loading') return;
@@ -139,6 +140,11 @@ function afterRun(G, won) {
   d.merges = G.merges || 0; d.kills = G.kills || 0; d.summons = G.summons || 0;
   M.questProgress(save, localDay(), add, G.wave || 0, !G._qRun); G._qRun = true;
   M.statsAdd(save, add.merges, add.kills);
+  // expérience du joueur et maîtrise : on ne compte que ce qui est nouveau depuis le dernier versement (reprise après pub)
+  const mt = {}, od = G._mtd || {}; for (const k of Object.keys(G.mt || {})) mt[k] = G.mt[k] - (od[k] || 0); G._mtd = Object.assign({}, G.mt);
+  const xt = Math.floor((G.wave || 0) * 5 + (G.kills || 0) / 10 + (G.merges || 0) / 2 + (won ? 30 : 0)), dx = Math.max(0, xt - (G._xp || 0)), p0 = M.plInfo(save.xp); G._xp = Math.max(xt, G._xp || 0);
+  const lv = M.xpAdd(save, dx), mu = M.masAdd(save, mt); G._prog = { p0, dx, lv, mu };
+  if (lv.to > lv.from) track('player_level', { level: lv.to });
   M.piggyAdd(save, add.kills / 25 + (G.wave || 0) * 0.7);          // la tirelire se remplit à chaque partie
   if (window.MTPlatform && window.MTPlatform.scheduleReminder) window.MTPlatform.scheduleReminder();
   if (won && !save.starter && !save.seen.offer) offerPending = true;
@@ -250,7 +256,7 @@ function drawDefender(u, cx, cy, lift, sz) {
   const bob = Math.sin(t * 3.2 + id) * 1.6, k = u.kick > 0 ? 1 + u.kick * 0.9 : 1;
   sz = (sz || 58) * (1 + (rank - 1) * 0.04);
   shadow(cx, cy + 3, sz * 0.32);
-  const im = A.defender(u.type, u.lvl);
+  const im = A.defender(u.type, u.lvl, u.skin != null ? u.skin : save.skin[u.type]);
   const br = 1 + Math.sin(t * 2.6 + id * 1.7) * 0.028, sway = Math.sin(t * 1.9 + id * 0.9) * 0.04;   // respiration + léger roulis, ancrés aux pieds
   ctx.save(); ctx.translate(cx, cy - lift + bob * 0.5); ctx.rotate(sway); ctx.scale(1 / (br * Math.sqrt(k)), br * k);
   sprite(im, 0, -sz * 0.42, sz); ctx.restore();
@@ -272,7 +278,7 @@ function drawTDScene() {
   const s0 = (() => { let d0 = 0; for (; d0 < m.total; d0 += 6) { const q = m.at(d0); if (q.x > 14 && q.x < W - 14 && q.y > 68 && q.y < H - 60) break; } return m.at(d0); })();
   const pl = 0.5 + 0.5 * Math.sin(now * 4);
   ctx.save(); ctx.translate(s0.x, s0.y); const gr = ctx.createRadialGradient(0, 0, 3, 0, 0, 26 + pl * 5); gr.addColorStop(0, 'rgba(255,90,140,0.75)'); gr.addColorStop(1, 'rgba(255,90,140,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 26 + pl * 5, 0, TAU); ctx.fill(); ctx.restore();
-  const e = m.end, gf = game.wall / game.wallMax, gimg = A.ext('gate' + (gf > 0.6 ? 1 : gf > 0.25 ? 2 : 3));
+  const e = m.end, gf = game.wall / game.wallMax, gimg = A.castle('gate' + (gf > 0.6 ? 1 : gf > 0.25 ? 2 : 3), save.castle);
   if (gimg) sprite(gimg, e[0], e[1] - 12, 78 + (game.leakT > 0 ? 3 : 0));
   // emplacements
   const hint = (!save.tut && game.level.id === 1) ? mergePairTD() : null;
@@ -441,7 +447,7 @@ const CL = (function () {
       shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); sprite(A.monster(e.kind), 0, 0, sz, e.flash > 0); ctx.restore();
       if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#e8336f' : '#37a935'); } }
     // mur
-    { const wi = A.ext('wallseg'); if (wi) { const ww = CW - 2, wh = ww * wi.height / wi.width; for (let c = 0; c < COLS; c++) { ctx.save(); ctx.drawImage(G.leakT > 0 ? A.flash(wi, '#ff4a3a') : wi, c * CW + 1, WALL_Y + 22 - wh, ww, wh); ctx.restore(); } } }
+    { const wi = A.castle('wallseg', save.castle); if (wi) { const ww = CW - 2, wh = ww * wi.height / wi.width; for (let c = 0; c < COLS; c++) { ctx.save(); ctx.drawImage(G.leakT > 0 ? A.flash(wi, '#ff4a3a') : wi, c * CW + 1, WALL_Y + 22 - wh, ww, wh); ctx.restore(); } } }
     fxMerge();
     // plateau
     ctx.fillStyle = 'rgba(30,14,8,0.4)'; ctx.fillRect(0, BOARD_Y - 6, W, ROWS * CH + 8);
@@ -521,15 +527,28 @@ function chooseTap(p, G) {
   if (!G.rerolled && inRect(p, R.reroll)) { startAd('reroll'); return; }
   G.choices.forEach((b, i) => { if (inRect(p, cardRect(i))) { G.choose(i); buzz(15); AUDIO.play('click'); } });
 }
+/* Compteur de gemmes qui défile au lieu de sauter */
+let shownG = null;
+const gemsV = () => Math.round(shownG == null ? save.gems : shownG);
+const popK = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);        // apparition avec léger rebond
+let overT = 0, starSnd = 0;
+function starsPop(n) { for (let i = 0; i < 3; i++) { const k = i < n ? popK((overT - 0.35 - i * 0.32) / 0.3) : 1, x = W / 2 + (i - 1) * 50, y = 156 - (i === 1 ? 5 : 0); icon('star_off', x, y, 40); if (i < n && k > 0) { icon('star', x, y, 40 * k); if (starSnd <= i) { starSnd = i + 1; AUDIO.play('coin'); buzz(12); burst(x, y, 10, ['#ffd84d', '#fff'], 100, 0.5, 3); } } } }
+/* Bandeau de progression en fin de partie : niveau du joueur puis héros qui montent */
+function drawProg(G) {
+  const P = G._prog; if (!P) return; const now2 = M.plInfo(save.xp), k = Math.min(1, Math.max(0, (overT - 0.6) / 0.9)), up = P.lv.to > P.lv.from, half = up && k < 0.5;
+  const lvl = half ? P.lv.from : P.lv.to, fr = !up ? P.p0.frac + (now2.frac - P.p0.frac) * k : half ? P.p0.frac + (1 - P.p0.frac) * k * 2 : now2.frac * (k - 0.5) * 2;
+  dark('Level ' + lvl, 58, 354, 12, 'left', 800, '#8a2410'); bar(116, 347, 130, 12, fr, '#7a4ce0'); dark('+' + P.dx + ' XP', 302, 354, 12, 'right', 800);
+  const m = P.mu[0], msg = up && k >= 0.5 ? 'Level up! +' + P.lv.gems + ' {gem}' : m ? tr(PF.DEF[m.id].name) + ' : ' + tr('Mastery ' + m.lvl) : ''; if (msg) dark(msg, W / 2, 375, 12.5, 'center', 800, '#2f7d22');
+}
 function drawOver(G, merge) {
   const won = merge ? G.won : G.state === 'win'; dim(0.6, W, H); panel(24, 56, 312, 506);
   const lvl = G.level;
-  if (won) { text('Victory!', W / 2, 98, 36, '#ffd84d', 'center', 800); starsRow(W / 2, 156, G.stars, 18, 50); dark((lvl ? lvl.name : '') + (G.tier ? ' - ' + DIFFS[G.tier].n : ''), W / 2, 204, 14, 'center', 700); }
+  if (won) { text('Victory!', W / 2, 98, 36, '#ffd84d', 'center', 800); starsPop(G.stars); dark((lvl ? lvl.name : '') + (G.tier ? ' - ' + DIFFS[G.tier].n : ''), W / 2, 204, 14, 'center', 700); }
   else { icon('heart', W / 2, 102, 56); text(merge ? 'The wall fell!' : 'The gate fell!', W / 2, 160, 26, '#fff', 'center', 800); const ob = G._ob || 0; dark(lvl && lvl.waves ? 'Wave ' + G.wave + ' of ' + lvl.waves : (ob && G.wave > ob) ? 'New record: wave ' + G.wave + '!' : ob ? 'Wave ' + G.wave + ' (record: ' + ob + ')' : 'Wave ' + G.wave + ' reached', W / 2, 200, 17, 'center', 800, '#8a2410'); }
   dark(G.kills + ' monsters defeated - ' + G.merges + ' merges', W / 2, 232, 12, 'center', 600);
-  const gain = G._paid || 0;
+  const gain = G._paid || 0, gv = Math.round(gain * Math.min(1, Math.max(0, (overT - 0.2) / 0.8))); drawProg(G);
   panel(56, 252, 248, 86, { fill: '#f2d98f', edge: '#2a1810' });
-  if (gain > 0 || !G._cleared) text('+' + gain + ' {gem} Gems', W / 2, 284, 26, '#fff', 'center', 800); else dark('Level already cleared', W / 2, 284, 16, 'center', 800);
+  if (gain > 0 || !G._cleared) text('+' + gv + ' {gem} Gems', W / 2, 284, 26, '#fff', 'center', 800); else dark('Level already cleared', W / 2, 284, 16, 'center', 800);
   dark(G._doubled ? 'Doubled thanks to the ad!' : (gain === 0 && G._cleared ? 'No reward - try a harder tier!' : (save.vip ? 'Plush Pass +50% included' : 'Total: ' + Math.floor(save.gems) + ' Gems')), W / 2, 318, 11.5, 'center', 600);
   const nextOK = won && lvl && SL().find(l => l.id === lvl.id + 1);
   if (nextOK) button(R.next, 'Next level', null, true, 'green');
@@ -571,7 +590,7 @@ function snapRun() {
   const G = curG(), cl = scene === 'classic', L = G.level; if (G.wave < 2 || G.state !== 'play') return;
   const units = []; if (cl) G.board.forEach((row, r) => row.forEach((u, c) => u && units.push([r, c, u.type, u.lvl]))); else G.units.forEach((u, i) => u && units.push([i, 0, u.type, u.lvl, u.tgt]));
   const o = { cl, id: L ? L.id : 0, day: L && L.daily ? L.day : null, tier: G.tier || 0, mapIdx: G.mapIdx, units, picked: G.picked || [], mods: G.mods };
-  for (const k of ['wave', 'gold', 'wall', 'wallMax', 'summons', 'merges', 'kills', 'adMax', 'revived', '_boosted', '_paid', '_doubled', '_counted', '_cleared', '_old', '_ob', '_qd', '_qRun']) if (G[k] !== undefined) o[k] = G[k];
+  for (const k of ['wave', 'gold', 'wall', 'wallMax', 'summons', 'merges', 'kills', 'adMax', 'revived', '_boosted', '_paid', '_doubled', '_counted', '_cleared', '_old', '_ob', '_qd', '_qRun', 'mt', '_mtd', '_xp']) if (G[k] !== undefined) o[k] = G[k];
   try { localStorage.setItem(RUNKEY, JSON.stringify(o)); } catch (e) {}
 }
 let resume = null;
@@ -656,7 +675,8 @@ function drawMenu() {
   } else crew.forEach((id, i) => { const x = 36 + i * 58, y = 296 - Math.abs(Math.sin(now * 2.2 + i)) * 8; drawDefender({ type: id, lvl: 1 + (i % 4) * 2, id: i, kick: 0 }, x, y + (i % 2) * 4, 0, 52); });
   if (key) { drawLogo(W / 2, 96, 1.0); pill(76, 150, 208, 26, '#f7e9c8'); dark('Merge · Defend · Conquer', W / 2, 163.5, 14, 'center', 800); } else { drawLogo(W / 2, 128, 1.05); text('Merge · Defend · Conquer', W / 2, 218, 16, '#f7e9c8', 'center', 800); }
   // gems
-  pill(190, 12, 160, 30, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 270, 27.5, 18, '#1456a0', 'center', 800, null);
+  { const pi = M.plInfo(save.xp); pill(192, 12, 68, 30, '#f7e9c8'); dark('Lv. ' + pi.lvl, 226, 22.5, 12, 'center', 800, '#5a2fb0'); bar(202, 30, 48, 7, pi.frac, '#7a4ce0'); if (newCastle()) redDot(256, 14); }
+  pill(266, 12, 88, 30, '#f7e9c8'); text('{gem} ' + gemsV(), 310, 27.5, 15, '#1456a0', 'center', 800, null);
   button(R.gear, '', null, true, 'purple'); icon('gear', 28, 28, 30);
   button(R.quests, '', null, true, 'green'); icon('check', 74, 28, 26); if (M.questBadge(save, localDay())) { ctx.beginPath(); ctx.arc(90, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   button(R.ach, '', null, true, 'yellow'); icon('trophy', 120, 28, 28); if (M.achBadge(save)) { ctx.beginPath(); ctx.arc(136, 14, 6, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
@@ -672,8 +692,9 @@ function drawMenu() {
   icon('gift', 58, R.daily.y + 28, 34);
   if (d.can) { dark('Daily gift - day ' + d.streak, 82, R.daily.y + 20, 14, 'left', 800, '#8a2410'); dark('Tap to claim +' + d.reward + ' Gems!', 82, R.daily.y + 40, 13, 'left', 700); const sc = 1 + Math.sin(now * 5) * 0.04; ctx.save(); ctx.translate(300, R.daily.y + 28); ctx.scale(sc, sc); icon('gem', 0, 0, 30); ctx.restore(); }
   else { dark('Daily gift claimed', 82, R.daily.y + 22, 14, 'left', 800); dark('Come back tomorrow! Streak: ' + save.daily.streak + '/7', 82, R.daily.y + 42, 12, 'left', 600); }
-  button(R.ups, 'Upgrades', null, true, 'orange'); if (canUp()) redDot(R.ups.x + R.ups.w - 6, R.ups.y + 4); button(R.shop, 'Shop', null, true, 'yellow');
-  button(R.wheel, 'Lucky Spin', null, true, 'pink'); const sp = M.spinStatus(save, localDay()); if (sp.free) { ctx.beginPath(); ctx.arc(330, 586, 7, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  button(R.heroes, 'Heroes', null, true, 'blue'); if (newSkin()) redDot(R.heroes.x + R.heroes.w - 6, R.heroes.y + 4);
+  button(R.ups, 'Power-ups', null, true, 'orange'); if (canUp()) redDot(R.ups.x + R.ups.w - 6, R.ups.y + 4); button(R.shop, 'Shop', null, true, 'yellow');
+  button(R.wheel, 'Wheel', null, true, 'pink'); const sp = M.spinStatus(save, localDay()); if (sp.free) { ctx.beginPath(); ctx.arc(346, 584, 7, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   if (resume) drawResume(); else if (offer) drawOffer();
 }
 function drawOffer() {
@@ -688,7 +709,7 @@ function tapOffer(p) {
 }
 function drawStory() {
   bgMenu(storyMode === 'merge' ? 'forest' : 'meadow'); panel(8, 8, 190, 40, { r: 16, flat: true }); text(storyMode === 'merge' ? 'Merge Rush' : 'Adventure', 103, 29, 20, '#fff', 'center', 800);
-  pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800, null);
+  pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null);
   const list = SL();
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#2a1810'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#d9b985'; ctx.stroke(); ctx.restore();
   list.forEach((l, i) => {
@@ -698,6 +719,7 @@ function drawStory() {
     if (l.boss || l.miniboss) icon('crown', n.x + 19, n.y - 17, 18);
     if (st) for (let k = 0; k < 3; k++) icon(k < st ? 'star' : 'star_off', n.x - 12 + k * 12, n.y + 28, 13);
   });
+  { const ck = storyMode === 'merge' ? 'm' : 't', c = M.chestInfo(save, ck); if (!c.done) { const s = c.ready ? 44 + Math.sin(now * 6) * 4 : 38; if (c.ready) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffd84d'; ctx.beginPath(); ctx.arc(CHR.x + 30, CHR.y + 24, 29 + Math.sin(now * 6) * 3, 0, TAU); ctx.fill(); ctx.restore(); } icon('chest', CHR.x + 30, CHR.y + 24, s); pill(CHR.x - 1, CHR.y + 48, 62, 20, c.ready ? '#ffd84d' : '#f7e9c8'); dark(c.ready ? 'Open!' : '{star} ' + c.stars + '/' + c.need, CHR.x + 30, CHR.y + 58.5, 11, 'center', 800); } }
   const L = list[selLevel], ok = unlocked(L.id);
   panel(10, 392, 340, 184, { r: 18 });
   dark(L.id + '. ' + L.name, W / 2, 414, 18, 'center', 800, '#8a2410'); wrap(L.story, W / 2, 440, 300, 12.5, 15, INK);
@@ -708,7 +730,7 @@ function drawStory() {
   button(R.lvBack, 'Back', null, true, 'purple'); button(R.lvPlay, ok ? 'Play!' : 'Locked', null, ok, 'green');
 }
 function drawUps() {
-  bgMenu('autumn'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Upgrades', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800, null);
+  bgMenu('autumn'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Upgrades', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null);
   M.UPGRADES.forEach((u, i) => {
     const r = upRow(i), lvl = save.ups[u.id] || 0, maxed = lvl >= u.max, cost = M.upCost(u, lvl), can = !maxed && save.gems >= cost;
     panel(r.x, r.y, r.w, r.h, { r: 14, flat: true }); const ik = { wall: 'wall', purse: 'coin', dmg: 'paw', rate: 'bolt', disc: 'hat', luck: 'clover', champ: 'crown' }[u.id]; icon(ik, r.x + 30, r.y + 33, 38);
@@ -718,8 +740,72 @@ function drawUps() {
   });
   button(R.back, 'Back', null, true, 'purple');
 }
+/* ---------- Héros : album, maîtrise, tenues ; Château : couleurs débloquées par le niveau du joueur ---------- */
+const CHR = { x: 288, y: 62, w: 62, h: 70 };
+let castSel = 0, heroTab = 0, heroSel = 'bunny', skinSel = 0, evoPop = null, slowT = 0;
+const HT = [{ x: 12, y: 58, w: 164, h: 36 }, { x: 184, y: 58, w: 164, h: 36 }];
+const heroCard = i => ({ x: 12 + (i % 2) * 172, y: 104 + Math.floor(i / 2) * 158, w: 164, h: 150 });
+const skinCard = i => ({ x: 14 + i * 84, y: 412, w: 80, h: 104 });
+const castCard = i => ({ x: 14 + (i % 3) * 113, y: 330 + Math.floor(i / 3) * 122, w: 106, h: 114 });
+const HACT = { x: 60, y: 528, w: 240, h: 46 }, CASTN = ['Stone', 'Rose', 'Azure', 'Jade', 'Midnight', 'Gold'];
+const known = id => !PF.DEF[id].rare || !!save.seen[id] || !!save.evo[id];
+const isNew = (k, f) => f && !save.seen[k];                                   // pastille « nouveau » tant que l'écran n'a pas été ouvert
+const SKEY = ['', 'a', 'b', 'c'], newSkinOf = id => [1, 2, 3].some(k => isNew('sk' + id + SKEY[k], M.masInfo(save, id).lvl >= M.SKINS[k].mas));
+const newSkin = () => PF.DEF_IDS.some(newSkinOf), newCastle = () => M.CASTLES.some((l, k) => k > 0 && isNew('cast' + 'abcdef'[k], M.castleOwned(save, k)));
+function sheetHead(title) { panel(8, 8, 190, 40, { r: 16, flat: true }); text(title, 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null); }
+function drawHeroes() {
+  bgMenu('beach'); sheetHead('Collection'); ['Heroes', 'Castle'].forEach((n, i) => button(HT[i], n, null, true, heroTab === i ? 'pink' : 'blue', { press: heroTab === i }));
+  if (heroTab === 0) PF.DEF_IDS.forEach((id, i) => {
+    const r = heroCard(i), kn = known(id), mi = M.masInfo(save, id), rk = Math.max(1, save.evo[id] || 1), im = A.defender(id, rk * 2 - 1, save.skin[id]);
+    panel(r.x, r.y, r.w, r.h, { r: 16, flat: true }); shadow(r.x + r.w / 2, r.y + 92, 30); sprite(kn ? im : A.silhouette(A.defender(id, 1, 0)), r.x + r.w / 2, r.y + 52 + Math.sin(now * 2.4 + i) * 1.5, 88);
+    dark(kn ? PF.DEF[id].name : '???', r.x + r.w / 2, r.y + 107, 13, 'center', 800, '#8a2410');
+    if (kn) { dark('Mastery ' + mi.lvl, r.x + 14, r.y + 126, 10.5, 'left', 800); bar(r.x + 14, r.y + 133, r.w - 28, 9, mi.frac, PF.DEF[id].color); for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(r.x + r.w - 46 + k * 11, r.y + 126, 3.6, 0, TAU); ctx.fillStyle = k < rk ? '#e8336f' : '#bba98a'; ctx.fill(); } } else dark('Rare: meet it in battle', r.x + r.w / 2, r.y + 128, 10.5, 'center', 700);
+    if (newSkinOf(id)) redDot(r.x + r.w - 10, r.y + 10);
+  });
+  else {
+    const pi = M.plInfo(save.xp); panel(12, 104, 336, 216, { r: 16, flat: true });
+    dark('Level ' + pi.lvl, 28, 124, 17, 'left', 800, '#8a2410'); bar(110, 117, 150, 14, pi.frac, '#7a4ce0'); dark(pi.cur + '/' + pi.need, 334, 124.5, 11.5, 'right', 700); dark('Next level: +' + M.lvlGems(pi.lvl + 1) + ' {gem}', W / 2, 146, 12, 'center', 700);
+    const wi = A.castle('wallseg', castSel), gi = A.castle('gate1', castSel); if (wi) for (let k = 0; k < 4; k++) ctx.drawImage(wi, 26 + k * 77, 254, 77, 77 * wi.height / wi.width); if (gi) sprite(gi, W / 2, 226, 138);
+    M.CASTLES.forEach((l, k) => { const r = castCard(k), ow = M.castleOwned(save, k), g = A.castle('gate1', k); panel(r.x, r.y, r.w, r.h, { r: 14, flat: true, fill: save.castle === k ? '#d6ecc0' : castSel === k ? '#ffe9a8' : '#f7e9c8' }); if (g) { ctx.globalAlpha = ow ? 1 : 0.45; sprite(g, r.x + r.w / 2, r.y + 42, 68); ctx.globalAlpha = 1; } dark(CASTN[k], r.x + r.w / 2, r.y + 86, 12, 'center', 800); dark(save.castle === k ? 'Equipped' : ow ? 'Tap to equip' : 'Level ' + l, r.x + r.w / 2, r.y + 101, 10, 'center', 700, ow ? '#2f7d22' : '#8a2410'); if (!ow) icon('lock', r.x + r.w - 16, r.y + 16, 18); });
+  }
+  button(R.back, 'Back', null, true, 'purple');
+}
+function tapHeroes(p) {
+  if (inRect(p, R.back)) { scene = 'menu'; if (heroTab === 1) seeCastle(); return; }
+  HT.forEach((r, i) => { if (inRect(p, r)) { if (heroTab === 1) seeCastle(); heroTab = i; castSel = save.castle; AUDIO.play('click'); } });
+  if (heroTab === 0) PF.DEF_IDS.forEach((id, i) => { if (!inRect(p, heroCard(i)) || scene !== 'heroes') return; if (!known(id)) { toast('Rare hero: summon or merge to find it'); return; } heroSel = id; skinSel = save.skin[id] || 0; scene = 'hero'; AUDIO.play('click'); });
+  else M.CASTLES.forEach((l, k) => { if (!inRect(p, castCard(k))) return; castSel = k; if (M.castleOwned(save, k)) { if (save.castle !== k) { save.castle = k; persist(); AUDIO.play('merge'); burst(W / 2, 220, 22, ['#ffd84d', '#fff', '#8fd8ff'], 130, 0.8, 4); track('castle_equip', { k }); } } else toast('Reach level ' + l + ' to unlock it'); });
+}
+function seeCastle() { M.CASTLES.forEach((l, k) => { if (k && M.castleOwned(save, k)) save.seen['cast' + 'abcdef'[k]] = 1; }); persist(); }
+function drawHero() {
+  const id = heroSel, T = PF.DEF[id], mi = M.masInfo(save, id), rk = Math.max(1, save.evo[id] || 1);
+  bgMenu('beach'); sheetHead(T.short); panel(12, 58, 336, 344, { r: 18, flat: true });
+  ctx.save(); ctx.beginPath(); rr(16, 62, 328, 150, 14); ctx.clip(); ctx.translate(W / 2, 140); for (let k = 0; k < 14; k++) { ctx.rotate(TAU / 14); ctx.fillStyle = T.color; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 240, now * 0.12, now * 0.12 + TAU / 28); ctx.fill(); } ctx.restore();
+  drawDefender({ type: id, lvl: rk * 2 - 1, id: 1, kick: 0, nobadge: true, skin: skinSel }, W / 2, 204, 0, 136);
+  dark(T.name, W / 2, 226, 17, 'center', 800, '#8a2410'); dark(T.desc, W / 2, 246, 11.5, 'center', 600);
+  for (let k = 1; k <= 4; k++) { const x = 60 + (k - 1) * 80, im = A.defender(id, k * 2 - 1, skinSel), ok = k <= rk; sprite(ok ? im : A.silhouette(A.defender(id, k * 2 - 1, 0)), x, 290, 58); dark(ok ? PF.RANKS[k - 1] : '???', x, 328, 10.5, 'center', 700, ok ? INK : '#8a7a68'); if (k < 4) dark('›', x + 40, 290, 20, 'center', 800); }
+  dark('Mastery ' + mi.lvl + (mi.lvl >= M.MAS_MAX ? ' MAX' : ''), 28, 350, 13, 'left', 800, '#8a2410'); dark('+' + (mi.lvl - 1) + '% damage', 332, 350, 12, 'right', 800, '#2f7d22'); bar(28, 361, 304, 13, mi.frac, T.color); dark(mi.lvl >= M.MAS_MAX ? 'Fully mastered!' : mi.cur + '/' + mi.need + ' - merge this hero to progress', W / 2, 388, 10.5, 'center', 600);
+  for (let k = 0; k < 4; k++) { const r = skinCard(k), ow = M.skinOwned(save, id, k), eq = (save.skin[id] || 0) === k; panel(r.x, r.y, r.w, r.h, { r: 13, flat: true, fill: eq ? '#d6ecc0' : skinSel === k ? '#ffe9a8' : '#f7e9c8', edge: skinSel === k ? '#e8336f' : INK }); sprite(A.defender(id, rk * 2 - 1, k), r.x + r.w / 2, r.y + 40, 62); dark(k ? M.SKINS[k].n : 'Classic', r.x + r.w / 2, r.y + 80, 11.5, 'center', 800); dark(eq ? 'Equipped' : ow ? 'Unlocked' : 'Mastery ' + M.SKINS[k].mas, r.x + r.w / 2, r.y + 94, 9.5, 'center', 700, ow ? '#2f7d22' : '#8a2410'); if (!ow) icon('lock', r.x + r.w - 14, r.y + 14, 16); }
+  const ow = M.skinOwned(save, id, skinSel), eq = (save.skin[id] || 0) === skinSel; if (ow) button(HACT, eq ? 'Equipped' : 'Equip', null, !eq, 'green'); else button(HACT, 'Unlock now', '{gem} ' + M.SKINS[skinSel].cost, save.gems >= M.SKINS[skinSel].cost, 'yellow');
+  button(R.back, 'Back', null, true, 'purple');
+}
+function tapHero(p) {
+  const id = heroSel; if (inRect(p, R.back)) { for (let k = 1; k < 4; k++) if (M.masInfo(save, id).lvl >= M.SKINS[k].mas) save.seen['sk' + id + SKEY[k]] = 1; persist(); scene = 'heroes'; return; }
+  for (let k = 0; k < 4; k++) if (inRect(p, skinCard(k))) { skinSel = k; AUDIO.play('click'); return; }
+  if (!inRect(p, HACT)) return;
+  if (!M.skinOwned(save, id, skinSel)) { if (!M.skinBuy(save, id, skinSel)) { toast('Not enough Gems'); return; } track('skin_buy', { id, k: skinSel }); } else if ((save.skin[id] || 0) === skinSel) return;
+  save.skin[id] = skinSel; persist(); AUDIO.play('merge'); buzz(25); burst(W / 2, 140, 30, ['#ffd84d', '#fff', PF.DEF[id].color], 150, 0.9, 4);
+}
+/* ---------- Première évolution d'un héros : la partie se fige un instant pour la montrer ---------- */
+function checkEvo(list) { if (evoPop || !list) return; for (const u of list) { if (!u) continue; const r = PF.rankOf(u.lvl); if (r > (save.evo[u.type] || (PF.DEF[u.type].rare ? 0 : 1))) { save.evo[u.type] = r; persist(); if (r > 1) { evoPop = { type: u.type, lvl: u.lvl, r, t: 0 }; drag = null; AUDIO.play('win'); buzz(40); burst(W / 2, 290, 40, ['#ffd84d', '#fff', PF.DEF[u.type].color], 190, 1.1, 5); } return; } } }
+function drawEvo() {
+  const e = evoPop, k = popK(e.t / 0.35), a = Math.min(1, e.t * 5, (2.2 - e.t) * 4); ctx.save(); ctx.globalAlpha = Math.max(0, a); dim(0.72, W, H);
+  ctx.save(); ctx.translate(W / 2, 290); ctx.rotate(now * 0.35); for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = PF.DEF[e.type].color; ctx.globalAlpha = 0.35 * Math.max(0, a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 210, 0, TAU / 24); ctx.fill(); } ctx.restore();
+  const white = e.t < 0.45, im = A.defender(e.type, e.lvl - (white ? 2 : 0), save.skin[e.type]); sprite(im, W / 2, 285, 190 * Math.max(0.2, white ? 0.8 + e.t * 0.4 : k), white);
+  text('Evolution!', W / 2, 150, 34, '#ffd84d', 'center', 800); text(PF.DEF[e.type].name, W / 2, 420, 24, '#fff', 'center', 800); text(PF.RANKS[e.r - 1], W / 2, 450, 17, '#ffe27a', 'center', 800); ctx.restore();
+}
 function drawShop() {
-  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Shop', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800, null);
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Shop', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null);
   const P = window.MTPlatform;
   M.PRODUCTS.forEach((pr, i) => {
     const r = prodRect(i), done = (pr.vip && save.vip) || (pr.once && save[pr.id]);
@@ -780,7 +866,7 @@ function drawAch() {
   button(R.back, 'Back', null, true, 'purple');
 }
 function drawSpin() {
-  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Lucky Spin', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + Math.floor(save.gems), 298, 28.5, 15, '#1456a0', 'center', 800, null);
+  bgMenu('castle'); panel(8, 8, 190, 40, { r: 16, flat: true }); text('Lucky Spin', 103, 29, 20, '#fff', 'center', 800); pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null);
   const cx = W / 2, cy = 250, rad = 128, N = M.WHEEL.length;
   let rot = 0; if (spinAnim) { const k = Math.min(1, spinAnim.t / spinAnim.dur), ease = 1 - Math.pow(1 - k, 3); const target = -(spinAnim.idx + 0.5) * TAU / N - Math.PI / 2 + TAU * 5; rot = target * ease; }
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
@@ -834,6 +920,14 @@ function handleEvents() {
   }
   game.events.length = 0;
 }
+/* Boss vaincu : bref ralenti, pluie d'étincelles */
+const slowK = () => slowT > 0 ? 0.3 : 1;
+function bossWatch(G) {
+  const b = G.enemies.filter(e => e.boss), w = G._bossW; G._bossW = { n: b.length, wall: G.wall, x: W / 2, y: 260 };
+  if (b.length) { const e = b[0]; if (scene === 'classic') { G._bossW.x = e.col * MTc.CFG.CELL_W + MTc.CFG.CELL_W / 2; G._bossW.y = 64 + e.y; } else { const p = G.pos(e); G._bossW.x = p.x; G._bossW.y = p.y; } }
+  if (w && w.n > b.length && G.wall >= w.wall && G.state !== 'over') { slowT = 0.7; shake = 0.35; buzz(60); AUDIO.play('win'); burst(w.x, w.y - 16, 46, ['#ffd84d', '#fff', '#ff7eb6', '#8fd8ff'], 230, 1.2, 5); toast('Boss defeated!'); }
+}
+let lastScene = '', fadeT = 0;
 let last = performance.now();
 function frame(ts) {
   const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; now = (ts - t0) / 1000;
@@ -843,22 +937,27 @@ function frame(ts) {
   if (scene === 'loading') { loadT += dt; if ((!A.loading() && fontsDone && loadT > 0.7) || loadT > 12) { scene = (window.PFI18N && !PFI18N.chosen) ? 'lang' : 'menu'; resume = loadRun(); } }
   if (spinAnim && !spinAnim.done) { spinAnim.t += dt; if (spinAnim.t >= spinAnim.dur) spinFinish(); }
   if (scene === 'classic') {
-    if (!paused && !ad) CL.update(dt);
+    if (!paused && !ad && !evoPop) CL.update(dt * slowK());
     const G = CL.game; for (const e of G.fx) if (e.k === 'merge' && e.t === 0) { /* son géré à l'action */ }
     if (G.state === 'play' && G._bw !== G.wave) { G._bw = G.wave; snapRun(); const boss = G.spawnQ.some(k => PF.MON[k] && PF.MON[k].boss);
       if (save.tut || G.wave > 1) { banner = { s: (boss ? 'BOSS! ' : '') + 'Wave ' + G.wave + (G.level ? '/' + G.level.waves : ''), sub: boss ? 'A boss is coming!' : null, t: boss ? 2.2 : 1.3 }; AUDIO.play('wave'); } }
-    noteRare(G.board.flat(), MTc.CFG.TYPES);
+    noteRare(G.board.flat(), MTc.CFG.TYPES); if (G.state === 'play') checkEvo(G.board.flat()); bossWatch(G);
     if (G.state === 'over' && !settled) { settled = true; settle(); buzz(60); }
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
   }
   if (scene === 'game') {
-    if (!ad && !paused) for (let i = 0; i < speed; i++) game.update(dt);
-    handleEvents(); noteRare(game.units, TCFG.TYPES); if (game.state === 'play' && game._bw !== game.wave) { game._bw = game.wave; snapRun(); }
+    if (!ad && !paused && !evoPop) for (let i = 0; i < speed; i++) game.update(dt * slowK());
+    handleEvents(); noteRare(game.units, TCFG.TYPES); if (game.state === 'play') checkEvo(game.units); bossWatch(game); if (game.state === 'play' && game._bw !== game.wave) { game._bw = game.wave; snapRun(); }
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
     if ((game.state === 'over' || game.state === 'win') && !settled) { settled = true; settle(); buzz(60); }
     if (!save.tut && game.level.id === 1 && game.merges >= 1 && (save.spellUsed || game.wave >= 4)) { save.tut = true; persist(); }
   }
+  slowT = Math.max(0, slowT - dt); if (evoPop && !ad) { evoPop.t += dt; if (evoPop.t >= 2.2) evoPop = null; }
+  if (scene !== lastScene) { if (lastScene && lastScene !== 'loading') fadeT = 0.2; lastScene = scene; evoPop = null; castSel = save.castle; }
+  fadeT = Math.max(0, fadeT - dt);
+  { const g = save.gems; if (shownG == null || Math.abs(g - shownG) < 1) shownG = g; else shownG += (g - shownG) * Math.min(1, dt * 7); }
+  if ((scene === 'game' || scene === 'classic') && ['over', 'win'].includes(curG().state)) { if (!ad) overT += dt; } else { overT = 0; starSnd = 0; }
   if (AUDIO.mood) AUDIO.mood(scene === 'game' || scene === 'classic' ? 'battle' : 'menu');
   shake = Math.max(0, shake - dt);
   draw(dt);
@@ -872,6 +971,8 @@ function draw(dt) {
     case 'menu': drawMenu(); break;
     case 'story': drawStory(); break;
     case 'ups': drawUps(); break;
+    case 'heroes': drawHeroes(); break;
+    case 'hero': drawHero(); break;
     case 'shop': drawShop(); break;
     case 'settings': drawSettings(); break;
     case 'lang': drawLang(); break;
@@ -885,7 +986,9 @@ function draw(dt) {
   }
   drawParts(dt); ctx.restore();
   if (scene === 'game' || scene === 'classic') { drawBanner(); if (paused && !ad) { if (bonView) drawBonusPanel(curG()); else drawPause(); } }
+  if (evoPop) { drawEvo(); drawParts(0); }
   if (ad) drawAd();
+  if (fadeT > 0) { ctx.fillStyle = 'rgba(24,12,30,' + (fadeT / 0.2 * 0.75) + ')'; ctx.fillRect(0, 0, W, H); }
   drawToasts(dt);
 }
 requestAnimationFrame(frame);
@@ -910,9 +1013,12 @@ function tapMenu(p) {
   if (inRect(p, R.adv)) { storyMode = 'td'; selLevel = Math.max(0, LEVELS.findIndex(l => unlocked(l.id) && !(save.prog[l.id] > 0))); if (selLevel < 0) selLevel = LEVELS.length - 1; selTier = 0; scene = 'story'; return; }
   if (inRect(p, R.rush)) { storyMode = 'merge'; selLevel = Math.max(0, MLEVELS.findIndex(l => unlocked(l.id) && !(save.mprog[l.id] > 0))); if (selLevel < 0) selLevel = MLEVELS.length - 1; selTier = 0; scene = 'story'; return; }
   if (inRect(p, R.inf)) { if (save.infOpen || (save.prog[1] || 0) > 0) newGame(INFINITE); else toast('Clear Adventure level 1 to unlock Endless'); return; }
+  if (inRect(p, R.heroes)) { heroTab = 0; scene = 'heroes'; return; }
+  if (inRect(p, R.lvl)) { heroTab = 1; castSel = save.castle; scene = 'heroes'; return; }
   if (inRect(p, R.ups)) { upsBack = 'menu'; scene = 'ups'; } else if (inRect(p, R.shop)) scene = 'shop'; else if (inRect(p, R.wheel)) { scene = 'spin'; spinAnim = null; }
 }
 function tapStory(p) {
+  if (inRect(p, CHR)) { const ck = storyMode === 'merge' ? 'm' : 't', c = M.chestInfo(save, ck); if (c.ready) { const g = M.chestClaim(save, ck); persist(); track('star_chest', { mode: ck, reward: g }); toast('+' + g + ' {gem} Gems!'); AUDIO.play('win'); buzz(30); burst(CHR.x + 30, CHR.y + 24, 34, ['#ffd84d', '#8fd8ff', '#ff7eb6', '#fff'], 160, 1, 4); } else if (!c.done) toast('Chest at ' + c.need + ' stars: +' + c.gems + ' {gem}'); return; }
   if (inRect(p, R.lvBack)) { scene = 'menu'; return; }
   const L = SL()[selLevel], go = LV => { if (storyMode === 'merge') { CL.start(LV); scene = 'classic'; track('run_start', { mode: 'merge', level: LV.id }); } else newGame(LV); curGameWasMerge = storyMode === 'merge'; };
   for (let i = 0; i < DIFFS.length; i++) if (inRect(p, tierRect(i))) { if (tierOK(L, i)) selTier = i; else toast(i && (SP()[L.id] || 0) > 0 ? 'Clear this level on ' + DIFFS[i - 1].n + ' first' : 'Clear this level on Normal first'); return; }
@@ -970,14 +1076,17 @@ function tapSpin(p) {
   else if (inRect(p, R.spinAd) && !st.free && st.adLeft > 0) { spinAnim = null; startAd('spin'); }
 }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); AUDIO.unlock(); const p = pos(e);
+  e.preventDefault(); AUDIO.unlock(); const p = pos(e); UI.touch.x = p.x; UI.touch.y = p.y; UI.touch.t = performance.now() + 130;
   if (ad) return;
+  if (evoPop) { if (evoPop.t > 0.6) evoPop = null; return; }
   if (paused) { tapPause(p); return; }
   if (scene === 'menu') return tapMenu(p);
   if (scene === 'story') return tapStory(p);
   if (scene === 'lang') return tapLang(p);
   if (scene === 'settings') return tapSettings(p);
   if (scene === 'ups') return tapUps(p);
+  if (scene === 'heroes') return tapHeroes(p);
+  if (scene === 'hero') return tapHero(p);
   if (scene === 'shop') return tapShop(p);
   if (scene === 'quests') return tapQuests(p);
   if (scene === 'ach') return tapAch(p);
@@ -1016,7 +1125,7 @@ window.PFBack = function () {      // vrai = géré par le jeu ; faux = on peut 
   if (scene === 'game' || scene === 'classic') { const G = curG(); if (G.state === 'play' || G.state === 'choose') { if (bonView) { bonView = false; paused = false; } else paused = !paused; } else { paused = false; if (G.level && !G.level.daily && !G.level.infinite) { storyMode = scene === 'classic' ? 'merge' : 'td'; selLevel = Math.max(0, G.level.id - 1); scene = G.level.infinite ? 'menu' : 'story'; } else scene = 'menu'; } return true; }
   if (scene === 'menu' || scene === 'lang') return false;
   if (spinAnim && !spinAnim.done) return true;
-  resetArm = false; if (scene === 'ups') { scene = upsBack; upsBack = 'menu'; } else scene = 'menu'; return true;
+  resetArm = false; if (scene === 'ups') { scene = upsBack; upsBack = 'menu'; } else if (scene === 'hero') scene = 'heroes'; else scene = 'menu'; return true;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') window.PFBack(); });
 document.addEventListener('visibilitychange', () => { if (AUDIO.sleep) AUDIO.sleep(document.hidden); if (document.hidden && (scene === 'game' || scene === 'classic') && !ad && (curG().state === 'play' || curG().state === 'choose')) { paused = true; drag = null; } });

@@ -19,6 +19,7 @@ const PAL = {   // [clair, principal, ombre] — couleurs franches, aucun pastel
   orange: ['#ffa24a', '#e8741a', '#8f3f06'],
 };
 function make(ctx) {
+  const API = {};
   const tr = x => (root.PFI18N ? root.PFI18N.t(String(x)) : String(x));
   const parts = s => String(s).split(/(\{\w+\})/).filter(p => p !== '').map(p => { const m = /^\{(\w+)\}$/.exec(p); return m ? { icon: m[1] } : { t: p }; });
   function tw(s, size, weight) {
@@ -59,7 +60,7 @@ function make(ctx) {
   /* bouton franc : aplat dégradé léger, contour noir épais, ombre dure */
   function button(rect, label, sub, enabled, col, o) {
     o = o || {}; const p = PAL[enabled === false ? 'gray' : (col || 'pink')], { x, y, w, h } = rect, r = Math.min(h / 2.4, 13);
-    const press = o.press ? 3 : 0;
+    const T = API.touch, press = o.press || (enabled !== false && T.t > performance.now() && inRect(T, rect)) ? 3 : 0;
     ctx.save();
     rr(x, y + 5, w, h, r); ctx.fillStyle = INK; ctx.fill();
     rr(x, y + 3, w, h, r); ctx.fillStyle = p[2]; ctx.fill();
@@ -91,7 +92,8 @@ function make(ctx) {
   function dim(a, W, H) { ctx.fillStyle = 'rgba(14,6,20,' + a + ')'; ctx.fillRect(0, 0, W, H); }
   function stars(cx, y, n, r, gap) { for (let i = 0; i < 3; i++) { const im = A.icon(i < n ? 'star' : 'star_off'), s = r * 2.2, yy = y - (i === 1 ? 5 : 0); ctx.drawImage(im, cx + (i - 1) * gap - s / 2, yy - s / 2, s, s); } }
   function pill(x, y, w, h, fill) { rr(x, y, w, h, h / 2); ctx.fillStyle = fill || '#f7e9c8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
-  return { text, dark, tw, icon, rr, panel, button, bar, wrap, wrapLines, inRect, dim, stars, pill, fit, PAL, FONT, INK };
+  API.touch = { x: -1, y: -1, t: 0 };
+  return Object.assign(API, { text, dark, tw, icon, rr, panel, button, bar, wrap, wrapLines, inRect, dim, stars, pill, fit, PAL, FONT, INK });
 }
 root.PFUI = { make, PAL, FONT, INK };
 })(window);

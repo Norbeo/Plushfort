@@ -112,11 +112,37 @@ const blank = mk(8, 8);
 function plain(theme) { const T = THEMES[theme] || THEMES.meadow, c = mk(360, 640), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, T.top); gr.addColorStop(1, T.bot); g.fillStyle = gr; g.fillRect(0, 0, 360, 640); return c; }
 /* version éclaircie d'une image (coup reçu), calculée une fois puis gardée */
 const fl = new Map();
-function flash(im, col) { const k = (col || '') + (im.src || ''); let c = fl.get(k); if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
+function flash(im, col) { const k = (col || '') + (im.src || ''); let c = im.src ? fl.get(k) : null; if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
+/* ---------- Tenues et couleurs de château : recoloriage des images existantes, calculé une fois puis gardé ----------
+   Calcul pixel par pixel (et non ctx.filter, absent de Safari/iOS). */
+const HUE = { bunny: 170, kitty: 55, pup: 150, fox: 195, penguin: 140, panda: 130 };        // rotation de teinte de la 1re tenue
+const RAMP = { shadow: [[14, 8, 30], [58, 32, 104], [128, 84, 206], [226, 200, 255]], gold: [[44, 20, 6], [150, 84, 14], [244, 180, 44], [255, 248, 206]] };
+const CASTLE = [null, [255, 150, 185], [120, 180, 255], [125, 215, 160], [120, 90, 190], [255, 205, 85]];
+const rc = new Map();
+function remap(im, key, fn) {
+  const k = key + im.src; let c = rc.get(k); if (c) return c;
+  c = mk(im.width, im.height); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  try { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3]) fn(a, i); g.putImageData(d, 0, 0); } catch (e) { return im; }
+  rc.set(k, c); return c;
+}
+function hueFn(deg) {        // rotation de teinte à luminosité constante (matrice standard)
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  const m = [.213 + c * .787 - s * .213, .715 - c * .715 - s * .715, .072 - c * .072 + s * .928, .213 - c * .213 + s * .143, .715 + c * .285 + s * .14, .072 - c * .072 - s * .283, .213 - c * .213 - s * .787, .715 - c * .715 + s * .715, .072 + c * .928 + s * .072];
+  return (a, i) => { const x = a[i], y = a[i + 1], z = a[i + 2]; a[i] = m[0] * x + m[1] * y + m[2] * z; a[i + 1] = m[3] * x + m[4] * y + m[5] * z; a[i + 2] = m[6] * x + m[7] * y + m[8] * z; };
+}
+function rampFn(R, keep) {   // dégradé appliqué selon la luminosité ; keep = part de la couleur d'origine conservée
+  return (a, i) => { const l = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255 * 2.999, n = l | 0, f = l - n; for (let q = 0; q < 3; q++) a[i + q] = (R[n][q] + (R[n + 1][q] - R[n][q]) * f) * (1 - keep) + a[i + q] * keep; };
+}
+function skinned(im, id, skin) { return !skin || !im.src ? im : skin === 1 ? remap(im, 'h' + id, hueFn(HUE[id] || 150)) : remap(im, 'r' + skin, rampFn(skin === 2 ? RAMP.shadow : RAMP.gold, 0.12)); }
+function castle(name, n) {   // ne teinte que la pierre (pixels peu saturés) : bois et drapeau gardent leur couleur
+  const im = extImg(name), T = CASTLE[n]; if (!im || !T) return im;
+  return remap(im, 'c' + n, (a, i) => { const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx < 30 || (mx - mn) / mx > 0.3) return; const k = mx / 255 * 1.12; for (let q = 0; q < 3; q++) a[i + q] = Math.min(255, T[q] * k); });
+}
+function silhouette(im) { return im.src ? remap(im, 'sil', (a, i) => { a[i] = 42; a[i + 1] = 28; a[i + 2] = 48; }) : im; }
 const API = {
-  flash,
+  flash, castle, silhouette, CASTLE,
   init, loading, THEMES, drawRoad, shade, mk, sparkle, star, poly, ell, rrect, OUT,
-  defender(id, lvl) { return extImg(id + PF.rankOf(lvl)) || blank; },
+  defender(id, lvl, skin) { return skinned(extImg(id + PF.rankOf(lvl)) || blank, id, skin); },
   monster(id) { return extImg('m_' + id) || blank; },
   icon(name) { return extImg('ic_' + name) || get('ic_' + name, () => drawIcon(name)); },
   background(theme) { const im = extImg('bg_' + theme); if (im) return { img: im, ext: true }; return { img: get('bg_' + theme, () => plain(theme)), ext: false }; },

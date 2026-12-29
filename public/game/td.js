@@ -169,7 +169,7 @@ class TDGame {
     this.wave = 0;
     this.wallMax = TCFG.WALL_HP; this.wall = this.wallMax;
     this.gold = TCFG.START_GOLD;
-    this.summons = 0; this.merges = 0; this.kills = 0; this.time = 0;
+    this.summons = 0; this.merges = 0; this.kills = 0; this.time = 0; this.mt = {};   // mt : points de maîtrise gagnés par héros
     this.units = Array(this.map.slots.length).fill(null);
     this.enemies = []; this.fx = []; this.events = [];
     this.spawnQ = []; this.spawnT = 0; this.spawnGap = 1;
@@ -330,7 +330,7 @@ class TDGame {
       this.units[i] = null;
       let nl = b.lvl + 1;
       if (this.rng() < this.mods.luck && nl < TCFG.MAX_LVL) nl++;
-      b.lvl = nl; b.cd = 0.3; b.kick = 0.25; this.merges++;
+      b.lvl = nl; b.cd = 0.3; b.kick = 0.25; this.merges++; this.mt[b.type] = (this.mt[b.type] || 0) + nl;
       this.fx.push({ k: 'merge', slot: j, t: 0, life: 0.5 });
       { const sp = this.map.slots[j]; if (sp) this.fx.push({ k: 'spr', img: 'fxs_holy.png', x: sp.x, y: sp.y - 4, t: 0, life: 0.55, size: 58, rise: 0, add: true }); }
       this.events.push({ t: 'merge', lvl: nl });
@@ -376,7 +376,7 @@ class TDGame {
     return this.map.at(e.d);
   }
   progress(e) { if (e.fly) { const s = this.map.start, t = this.map.end; return e.d / Math.hypot(t[0] - s[0], t[1] - s[1]); } return e.d / this.map.total; }
-  unitDmg(u) { return TCFG.TYPES[u.type].dmg * Math.pow(TCFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg; }
+  unitDmg(u) { return TCFG.TYPES[u.type].dmg * Math.pow(TCFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg * ((this.mods.mast && this.mods.mast[u.type]) || 1); }
   cooldown(u, si) { const sy = (this._syn && this._syn[si]) || null; return TCFG.TYPES[u.type].cd * Math.pow(TCFG.CD_PER_LVL, u.lvl - 1) / (this.mods.rate * (1 + (sy ? sy.rate : 0))); }
   rangeOf(u) { return TCFG.TYPES[u.type].range * (1 + TCFG.RANGE_PER_LVL * (u.lvl - 1)) * this.mods.range; }
   mult(type, e) {

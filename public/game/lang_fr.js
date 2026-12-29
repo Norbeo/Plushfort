@@ -106,6 +106,10 @@ Object.assign(root.PFI18N.FR, {
   'Nibbler Rush': 'Ruée des grignoteurs', 'Moonlit Boo': 'Boo au clair de lune', 'Dragon Nap': 'Sieste du dragon', 'Grumpkin Parade': 'Parade des Grognons', 'Foggy Fields': 'Champs brumeux', 'Sprinkle Storm': 'Tempête de vermicelles', 'Strawberry Moon': 'Lune fraise'
 });
 Object.assign(root.PFI18N.FR, {
+  'Heroes': 'Héros', 'Castle': 'Château', 'Collection': 'Collection', 'Wheel': 'Roue', 'Power-ups': 'Renforts', 'Lv. §': 'Niv. §', 'Level §': 'Niveau §', '+§ XP': '+§ XP', 'Level up! +§ {gem}': 'Niveau supérieur ! +§ {gem}', 'Mastery §': 'Maîtrise §', 'Mastery § MAX': 'Maîtrise § MAX',
+  'Rare: meet it in battle': 'Rare : trouve-le en jeu', 'Rare hero: summon or merge to find it': 'Héros rare : invoque pour le trouver', 'Next level: +§ {gem}': 'Prochain niveau : +§ {gem}', '§/§ - merge this hero to progress': '§/§ - fusionne ce héros pour progresser', 'Fully mastered!': 'Maîtrise complète !',
+  'Classic': 'Classique', 'Variant': 'Variante', 'Shadow': 'Ombre', 'Golden': 'Dorée', 'Equipped': 'Équipé', 'Equip': 'Équiper', 'Unlocked': 'Débloquée', 'Unlock now': 'Débloquer', 'Tap to equip': 'Équiper', 'Reach level § to unlock it': 'Atteins le niveau § pour la débloquer',
+  'Stone': 'Pierre', 'Rose': 'Rose', 'Azure': 'Azur', 'Jade': 'Jade', 'Midnight': 'Minuit', 'Gold': 'Or', 'Evolution!': 'Évolution !', 'Cuddly': 'Novice', 'Brave': 'Brave', 'Heroic': 'Héroïque', 'Legendary': 'Légendaire', 'Open!': 'Ouvrir !', 'Chest at § stars: +§ {gem}': 'Coffre à § étoiles : +§ {gem}', 'Boss defeated!': 'Boss vaincu !',
   'New record: wave §!': 'Nouveau record : vague § !', 'Wave § (record: §)': 'Vague § (record : §)', 'Wave § reached': 'Vague § atteinte', 'Game in progress': 'Partie en cours', 'Give up': 'Abandonner'
 });
 const known = (t, s) => { const r = t(s); return r !== s ? r : null; };

@@ -62,7 +62,7 @@ class Game {
     this.wave = 0;
     this.wallMax = CFG.WALL_HP; this.wall = this.wallMax;
     this.gold = CFG.START_GOLD;
-    this.summons = 0; this.merges = 0; this.kills = 0; this.time = 0;
+    this.summons = 0; this.merges = 0; this.kills = 0; this.time = 0; this.mt = {};
     this.combo = 0; this.lastMerge = -99;
     this.board = Array.from({ length: CFG.ROWS }, () => Array(CFG.COLS).fill(null));
     this.enemies = []; this.fx = [];
@@ -214,7 +214,7 @@ class Game {
       let nl = b.lvl + 1;
       if (this.rng() < this.mods.luck && nl < CFG.MAX_LVL) nl++;
       b.lvl = nl; b.cd = 0.3; b.kick = 0.25;
-      this.merges++;
+      this.merges++; { const m = this.board[r2][c2]; if (m) this.mt[m.type] = (this.mt[m.type] || 0) + m.lvl; }
       this.fx.push({ k: 'merge', r: r2, c: c2, t: 0, life: 0.45 });
       /* Combo : enchaîner les fusions (moins de 2,5 s entre chacune) rapporte de l'or à partir de la 3e */
       this.combo = (this.time - this.lastMerge < 2.5) ? this.combo + 1 : 1; this.lastMerge = this.time;
@@ -236,7 +236,7 @@ class Game {
   }
 
   /* ---------- Combat ---------- */
-  unitDmg(u) { return CFG.TYPES[u.type].dmg * Math.pow(CFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg; }
+  unitDmg(u) { return CFG.TYPES[u.type].dmg * Math.pow(CFG.DMG_PER_LVL, u.lvl - 1) * this.mods.dmg * ((this.mods.mast && this.mods.mast[u.type]) || 1); }
   cooldown(u) { return CFG.TYPES[u.type].cd * Math.pow(CFG.CD_PER_LVL, u.lvl - 1) / this.mods.rate; }
 
   /* Chaque unité vise l'ennemi le plus proche du mur, dans n'importe quelle colonne. */
