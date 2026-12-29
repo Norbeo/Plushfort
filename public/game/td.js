@@ -17,7 +17,7 @@ const TCFG = {
   TYPES: {}, KINDS: {},
 };
 for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; TCFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg + (id === 'bunny' ? 1 : id === 'kitty' ? 1 : id === 'pup' ? 2 : id === 'fox' ? 1 : id === 'penguin' ? 2 : 3), cd: d.cd + (id === 'bunny' ? 0.05 : id === 'kitty' ? 0.1 : id === 'pup' ? -0.05 : id === 'fox' ? -0.05 : id === 'penguin' ? -0.05 : 0), range: d.range, weight: d.weight, splash: d.tsplash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare }; }
-for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; TCFG.KINDS[id] = { name: m.name, sprite: id, hp: m.hp, spd: m.spd, gold: m.gold, size: m.size, fly: m.fly, armor: m.armor, heals: m.heals, summons: m.summons, boss: m.boss, swarm: m.swarm }; }
+for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; TCFG.KINDS[id] = { name: m.name, sprite: id, hp: m.hp, spd: m.spd, gold: m.gold, size: m.size, fly: m.fly, armor: m.armor, heals: m.heals, summons: m.summons, boss: m.boss, swarm: m.swarm, rage: m.rage, haste: m.haste, shell: m.shell }; }
 const KT = TCFG.KINDS;
 KT.slime.hp = 1; KT.nibbler.hp = 0.42; KT.nibbler.spd = 1.55; KT.nibbler.gold = 0.6; KT.shroom.hp = 1.5; KT.boar.hp = 4.2; KT.boar.spd = 0.7; KT.witchling.hp = 1.4; KT.witchling.spd = 1.05; KT.boo.spd = 1.3;
 /* Efficacité par type de dégâts selon l'armure */
@@ -91,6 +91,12 @@ const MAPDEFS = [
   { id: 'desert', path: [[-20, 130], [120, 130], [120, 260], [240, 260], [240, 130], [326, 130], [326, 390], [200, 390], [200, 510], [50, 510], [50, 370]] },
   { id: 'snow',   path: [[60, 66], [60, 180], [180, 180], [180, 130], [310, 130], [310, 300], [60, 300], [60, 420], [310, 420], [310, 510], [170, 510]] },
   { id: 'castle', path: [[-20, 540], [330, 540], [330, 440], [30, 440], [30, 340], [330, 340], [330, 240], [30, 240], [30, 140], [250, 140], [250, 200]] },
+  // Chapitre 2 : décors du chapitre 1 passés de nuit (voir art.js), nouveaux chemins
+  { id: 'n_forest', path: [[-20, 130], [70, 130], [70, 250], [180, 250], [180, 130], [300, 130], [300, 360], [70, 360], [70, 480], [300, 480]] },
+  { id: 'n_swamp',  path: [[380, 480], [60, 480], [60, 360], [190, 360], [190, 250], [60, 250], [60, 140], [290, 140]] },
+  { id: 'n_beach',  path: [[60, 66], [60, 300], [180, 300], [180, 140], [310, 140], [310, 420], [60, 420], [60, 520], [220, 520]] },
+  { id: 'n_shroom', path: [[-20, 500], [310, 500], [310, 390], [60, 390], [60, 280], [310, 280], [310, 160], [120, 160]] },
+  { id: 'n_snow',   path: [[380, 150], [50, 150], [50, 280], [310, 280], [310, 400], [50, 400], [50, 520], [290, 520]] },
 ];
 
 /* ---------- Bénédictions ---------- */
@@ -112,6 +118,8 @@ const U1 = ['slime'], U2 = ['slime', 'nibbler'], U3 = ['slime', 'nibbler', 'grum
 const U6 = [...U5, 'boo', ['snail', 3]], U7 = [...U6, 'shroom', ['devlet', 4]], U8 = [...U7, 'conjurer', ['wolfie', 5]];
 const U9 = [...U8.slice(0, 11), ['spinner', 4], ['boar', 5], ['rockbird', 6]];
 const U10 = [...U8.slice(0, 11), ['spinner', 3], ['boar', 4], ['rockbird', 5], ['witchling', 6], ['golem', 10]];
+const N1 = ['slime', 'nibbler', 'grumpkin', ['quill', 1], ['wolfie', 4], ['acorn', 5]], N2 = [...N1, ['lumoth', 2], ['boo', 4]], N3 = [...N1, ['beetle', 2], ['lumoth', 5], ['boar', 7]];
+const N4 = [...N3, ['shroom', 3], ['witchling', 5], ['golem', 12]], N5 = [...N4, ['conjurer', 6], ['rockbird', 8]];
 const LEVELS = [
   { id: 1, name: 'Sunny Meadow', waves: 8, diff: 1.0, unlock: U1, reward: 30, theme: 'meadow',
     story: 'Gloops are bouncing out of the burrows! Tuck your defenders in and protect the gate.' },
@@ -133,6 +141,16 @@ const LEVELS = [
     story: 'A snowstorm hides General Grumble and his grumpy horde. Stay warm, stay merged.' },
   { id: 10, name: 'Candy Castle', waves: 20, diff: 7.5, unlock: U10, reward: 220, boss: true, bossKind: 'king', theme: 'castle',
     story: 'King Cavity rules the sugar castle. Beat him and the whole kingdom gets dessert!' },
+  { id: 11, name: 'Moonlit Woods', waves: 14, diff: 14, unlock: N1, reward: 150, theme: 'n_forest',
+    story: 'Night falls on the kingdom. Quill Bandits prowl the woods, and they run faster once wounded!' },
+  { id: 12, name: 'Lantern Marsh', waves: 15, diff: 11, unlock: N2, reward: 165, theme: 'n_swamp',
+    story: 'Lights drift over the marsh. Lantern Moths make the whole horde run: shoot them down first!' },
+  { id: 13, name: 'Starlit Shore', waves: 16, diff: 9.5, unlock: N3, reward: 185, miniboss: true, theme: 'n_beach',
+    story: 'Beetle Knights land on the beach behind their shields. Fast heroes will crack them open.' },
+  { id: 14, name: 'Glowcap Grotto', waves: 18, diff: 9, unlock: N4, reward: 210, theme: 'n_shroom',
+    story: 'The whole night army gathers among the glowing mushrooms. Keep your best merges for the end.' },
+  { id: 15, name: 'Throne of the Moon', waves: 20, diff: 4.5, unlock: N5, reward: 350, boss: true, bossKind: 'owl', theme: 'n_snow',
+    story: 'The Owl Queen rules the endless night. Defeat her and the sun will rise again!' },
 ];
 const K_OK = k => !!TCFG.KINDS[k];
 /* ---------- Défi quotidien : un niveau + une règle, identiques pour tous le même jour ---------- */
@@ -211,7 +229,7 @@ class TDGame {
       else q.push({ k, gap: 1 });
     }
     const last = !L.infinite && w === L.waves;
-    if (L.infinite ? w % 5 === 0 : (last && L.boss)) q.splice(Math.floor(q.length / 2), 0, { k: (L.infinite && w % 10 === 5) ? 'general' : ((L.bossKind && K_OK(L.bossKind)) ? L.bossKind : 'dragon'), gap: 1.4 });
+    if (L.infinite ? w % 5 === 0 : (last && L.boss)) q.splice(Math.floor(q.length / 2), 0, { k: (L.infinite && w % 10 === 5) ? 'general' : (L.infinite && w % 20 === 0) ? 'owl' : ((L.bossKind && K_OK(L.bossKind)) ? L.bossKind : 'dragon'), gap: 1.4 });
     if (!L.infinite && L.miniboss && last) q.splice(Math.floor(q.length / 2), 0, { k: 'general', gap: 1.2 });
     return q;
   }
@@ -241,7 +259,7 @@ class TDGame {
     const base = 22 + Math.min(w, 30) * 0.35;
     this.enemies.push({
       id: this.nextId++, kind: k, d: 0, hp, maxhp: hp, spd: base * K.spd * (this.spdMul || 1), flash: 0,
-      dmg: K.boss ? 5 : (item.big ? 3 : 1), boss: !!K.boss, fly: !!K.fly, big: item.big || 1, t: 0,
+      dmg: K.boss ? 5 : (item.big ? 3 : 1), boss: !!K.boss, fly: !!K.fly, big: item.big || 1, t: 0, sh: K.shell || 0,
     });
   }
 
@@ -407,7 +425,8 @@ class TDGame {
       for (const [e, p] of inR) { const dist = Math.hypot(p.x - fp.x, p.y - fp.y); if (dist <= rad) hits.push([e, e === first ? d : d * 0.6]); }
       for (const e of this.enemies) if (!inR.find(x => x[0] === e) && e.hp > 0 && e.d >= 6) { const p = this.pos(e); if (Math.hypot(p.x - fp.x, p.y - fp.y) <= rad && Math.hypot(p.x - s.x, p.y - s.y) <= R + rad) hits.push([e, d * 0.6]); }
     } else hits.push([first, d]);
-    for (const [e, dm] of hits) {
+    for (const [e, dm0] of hits) {
+      let dm = dm0; if (e.sh > 0) { e.sh--; dm *= 0.15; if (!e.sh) { const ps = this.pos(e); this.fx.push({ k: 'pop', x: ps.x, y: ps.y, t: 0, life: 0.35 }); } }      // bouclier du scarabée
       e.hp -= dm * this.mult(u.type, e); e.flash = 0.08;
       if (e === first) { const pn = this.pos(e); this.fx.push({ k: 'num', v: Math.round(dm * this.mult(u.type, e)), x: pn.x, y: pn.y - 18, t: 0, life: 0.55 }); }
       if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl) * sy.burn; }
@@ -499,13 +518,16 @@ class TDGame {
     });
 
     const k = 1 - this.mods.slow, born = [];
+    const lamps = this.enemies.filter(e => TCFG.KINDS[e.kind].haste && e.hp > 0).map(e => [e, this.pos(e), TCFG.KINDS[e.kind].haste]);
     for (const e of this.enemies) {
       e.flash = Math.max(0, e.flash - dt); e.t += dt;
       let sm = 1;
       if (e.burn > 0) { e.burn -= dt; e.hp -= (e.burnD || 0) * dt; }
       if (e.freeze > 0) { e.freeze -= dt; sm = 0; } else if (e.chill > 0) { e.chill -= dt; sm = 0.55; }
-      e.d += e.spd * k * sm * dt;
       const K = TCFG.KINDS[e.kind];
+      if (K.rage && e.hp < e.maxhp * 0.5) { sm *= K.rage; e.fast = 1; }
+      e.lit = 0; if (lamps.length && !K.haste && !e.boss) { const p = this.pos(e); for (const [, q, h] of lamps) if (Math.hypot(p.x - q.x, p.y - q.y) < 58) { sm *= h; e.lit = 1; break; } }
+      e.d += e.spd * k * sm * dt;
       if (K.heals) {
         e.hT = (e.hT || 0) + dt;
         if (e.hT >= 2.2) {
@@ -519,8 +541,8 @@ class TDGame {
       if (K.summons && e.d > 30) {
         e.sT = (e.sT || 0) + dt;
         if (e.sT >= 5) {
-          e.sT = 0; const hp = this.hpOf(this.wave) * 0.5;
-          born.push({ id: this.nextId++, kind: 'slime', d: Math.max(0, e.d - 24), hp, maxhp: hp, spd: e.spd * 1.3, flash: 0, dmg: 1, boss: false, fly: false, big: 1, t: 0, spawned: true });
+          e.sT = 0; const sk = typeof K.summons === 'string' ? K.summons : 'slime', hp = this.hpOf(this.wave) * 0.5;
+          born.push({ id: this.nextId++, kind: sk, d: TCFG.KINDS[sk].fly ? 0 : Math.max(0, e.d - 24), hp, maxhp: hp, spd: e.spd * (sk === 'slime' ? 1.3 : 2.4), flash: 0, dmg: 1, boss: false, fly: !!TCFG.KINDS[sk].fly, big: 1, t: 0, spawned: true });
           this.fx.push({ k: 'heal', x: this.pos(e).x, y: this.pos(e).y, t: 0, life: 0.5 });
         }
       }

@@ -46,11 +46,16 @@ const MON = {
   golem:    { name: 'Pebble Golem',     hp: 7,    spd: 0.42, gold: 5,   size: 66, color: '#9ea6b5', armor: 'plate' },
   dragon:   { name: 'Gumdrop Dragon',   hp: 20,   spd: 0.38, gold: 12,  size: 92, color: '#ff8fc4', boss: true },
   general:  { name: 'General Grumble',  hp: 9,    spd: 0.5,  gold: 7,   size: 80, color: '#e0674f', boss: true },
+  /* Chapitre 2 — le Royaume de la Nuit */
+  quill:    { name: 'Quill Bandit',     hp: 1.7,  spd: 1.15, gold: 1.8, size: 46, color: '#35507a', rage: 1.7, swarm: 2 },   // accélère sous 50 % de vie
+  lumoth:   { name: 'Lantern Moth',     hp: 1.2,  spd: 0.95, gold: 2.6, size: 52, color: '#4fb8b0', fly: true, haste: 1.3 },  // sa lanterne fait courir ses voisins
+  beetle:   { name: 'Beetle Knight',    hp: 4.6,  spd: 0.62, gold: 3.8, size: 58, color: '#1f8a5a', armor: 'plate', shell: 6 }, // bouclier : absorbe les 6 premiers coups
+  owl:      { name: 'Owl Queen',        hp: 32,   spd: 0.34, gold: 30,  size: 108, color: '#2b3f7a', boss: true, summons: 'lumoth' },
   king:     { name: 'King Cavity',      hp: 34,   spd: 0.34, gold: 30,  size: 110, color: '#5c4a7a', boss: true },
 };
 /* Ordre d'apparition en mode infini (id, vague d'entrée, poids) */
 const INF_POOL = [['slime', 1, 5], ['nibbler', 3, 3], ['grumpkin', 5, 3], ['flutter', 7, 2.5], ['acorn', 9, 2.5], ['boo', 11, 2.5], ['shroom', 13, 1.5], ['conjurer', 15, 1.2],
-  ['snail', 6, 2], ['devlet', 8, 2], ['wolfie', 10, 2], ['spinner', 12, 2], ['rockbird', 14, 2], ['boar', 16, 2], ['witchling', 18, 1.6], ['golem', 22, 1.2]];
+  ['snail', 6, 2], ['devlet', 8, 2], ['wolfie', 10, 2], ['spinner', 12, 2], ['rockbird', 14, 2], ['boar', 16, 2], ['witchling', 18, 1.6], ['golem', 22, 1.2], ['quill', 20, 1.6], ['lumoth', 24, 1.2], ['beetle', 26, 1.3]];
 
 /* Conseils affichés à la première apparition d'un monstre */
 const TIPS = {
@@ -66,6 +71,10 @@ const TIPS = {
   golem: 'A walking wall of pebbles. Bring the big guns!',
   dragon: 'BOSS! Gumdrop Dragon is coming!',
   general: 'BOSS! General Grumble marches in!',
+  quill: 'Sprints when wounded. Finish it quickly!',
+  lumoth: 'Its lantern makes nearby monsters run. Shoot it down first!',
+  beetle: 'Its shield soaks up the first 6 hits. Fast heroes break it!',
+  owl: 'BOSS! The Owl Queen spreads her wings!',
   king: 'FINAL BOSS! King Cavity rises!',
 };
 

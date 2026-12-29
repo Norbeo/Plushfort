@@ -65,7 +65,9 @@ const TIERNAMES = ['Normal', '+60%', '+150%', '+300%', '+500%'];
 let storyMode = 'td', paused = false, selTier = 0, bonView = false, selLevel = 0;
 const SL = () => storyMode === 'merge' ? MLEVELS : LEVELS;
 const SP = () => storyMode === 'merge' ? save.mprog : save.prog;
-const unlocked = id => id === 1 || (SP()[id - 1] || 0) > 0;
+const CH2 = 20;      // le chapitre 2 s'ouvre en battant le niveau 10 OU avec 20 étoiles en Aventure
+const unlocked = id => id === 1 || (SP()[id - 1] || 0) > 0 || (id === 11 && storyMode === 'td' && M.starSum(save, 't') >= CH2);
+const chapOf = i => Math.floor(i / 10), CHAPB = { x: 286, y: 142, w: 66, h: 40 };
 const dtKey = L => (storyMode === 'merge' ? 'm' : 't') + L.id;
 const dtOf = L => Math.max(save.dt[dtKey(L)] || 0, (SP()[L.id] || 0) > 0 ? 1 : 0);
 const tierOK = (L, t) => t === 0 ? unlocked(L.id) : ((SP()[L.id] || 0) > 0 && dtOf(L) >= t);
@@ -99,7 +101,7 @@ const prodRect = i => ({ x: 16, y: 74 + i * 82, w: 328, h: 76 });
 const prodBuy = i => ({ x: 252, y: 74 + i * 82 + 18, w: 84, h: 42 });
 const cardRect = i => ({ x: 20, y: 124 + i * 132, w: 320, h: 120 });
 const setRow = i => ({ x: 24, y: 104 + i * 62, w: 312, h: 52 });
-const nodePos = i => { const row = Math.floor(i / 2), a = i % 2, col = row % 2 === 0 ? a : 1 - a; return { x: col ? 250 : 110, y: 108 + row * 56 }; };
+const nodePos = i0 => { const i = i0 % 10, row = Math.floor(i / 2), a = i % 2, col = row % 2 === 0 ? a : 1 - a; return { x: col ? 250 : 110, y: 108 + row * 56 }; };
 const tierRect = i => ({ x: 22 + i * 63, y: 536, w: 58, h: 28 });
 const qCard = i => ({ x: 20, y: 78 + i * 96, w: 320, h: 88 });
 const qBtn = i => ({ x: 244, y: 78 + i * 96 + 24, w: 84, h: 40 });
@@ -285,7 +287,7 @@ function drawTDScene() {
   game.map.slots.forEach((s, i) => {
     const free = !game.units[i], hot = drag && drag.over === i;
     ctx.save(); ctx.translate(s.x, s.y);
-    const simg = A.ext('slot_' + th) || A.ext('slot');
+    const simg = A.slot(th);
     if (simg) { if (hot) { ctx.beginPath(); ctx.ellipse(0, 2, 26, 21, 0, 0, TAU); ctx.fillStyle = 'rgba(255,216,74,0.85)'; ctx.fill(); } ctx.globalAlpha = free ? 0.88 : 1; { const sh = 48 * simg.height / simg.width; ctx.drawImage(simg, -24, -sh / 2 + 4, 48, sh); } ctx.globalAlpha = 1; } else {
     ctx.beginPath(); ctx.ellipse(0, 2, 25, 21, 0, 0, TAU); ctx.fillStyle = hot ? '#ffd84a' : (free ? 'rgba(247,233,200,0.55)' : 'rgba(247,233,200,0.9)'); ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = hot ? '#f0a30f' : '#2a1810'; ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 2, 20, 16, 0, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(42,24,16,0.55)'; ctx.stroke(); ctx.setLineDash([]); }
@@ -312,8 +314,10 @@ function drawMon(en, p) {
   shadow(p.x, p.y + sz * 0.22, sz * 0.3);
   ctx.save(); ctx.translate(p.x, p.y - sz * 0.35 - hop); ctx.rotate(tilt);
   const frozen = en.freeze > 0, chill = en.chill > 0;
+  if (en.lit) { ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(0, 0, sz * 0.55, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   if (en.burn > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff7a2e'; ctx.beginPath(); ctx.arc(0, 0, sz * 0.5, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   sprite(A.monster(en.kind), 0, 0, sz * (en.big > 1 ? 1.15 : 1), en.flash > 0);
+  if (en.sh > 0) { ctx.strokeStyle = 'rgba(190,240,255,0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 2, sz * 0.52, -Math.PI / 2, -Math.PI / 2 + TAU * en.sh / 6); ctx.stroke(); }
   if (chill || frozen) { ctx.globalAlpha = frozen ? 0.5 : 0.28; ctx.fillStyle = '#9fe4ff'; ctx.beginPath(); ctx.ellipse(0, 4, sz * 0.4, sz * 0.42, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.restore();
   if (en.hp < en.maxhp || en.boss) { const bw = en.boss ? 60 : 30, y = p.y - sz * 0.9 - hop; bar(p.x - bw / 2, y, bw, en.boss ? 8 : 5, en.hp / en.maxhp, en.boss ? '#e8336f' : '#37a935'); }
@@ -708,11 +712,14 @@ function tapOffer(p) {
   if (inRect(p, R.offerYes)) { offer = false; buyProduct(M.PRODUCTS[0]); } else if (inRect(p, R.offerNo)) offer = false;
 }
 function drawStory() {
-  bgMenu(storyMode === 'merge' ? 'forest' : 'meadow'); panel(8, 8, 190, 40, { r: 16, flat: true }); text(storyMode === 'merge' ? 'Merge Rush' : 'Adventure', 103, 29, 20, '#fff', 'center', 800);
+  const chap = chapOf(selLevel); bgMenu(storyMode === 'merge' ? 'forest' : chap ? 'n_meadow' : 'meadow'); panel(8, 8, 190, 40, { r: 16, flat: true }); text(storyMode === 'merge' ? 'Merge Rush' : 'Adventure', 103, 29, 20, '#fff', 'center', 800);
   pill(244, 14, 108, 28, '#f7e9c8'); text('{gem} ' + gemsV(), 298, 28.5, 15, '#1456a0', 'center', 800, null);
-  const list = SL();
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { const n = nodePos(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#2a1810'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#d9b985'; ctx.stroke(); ctx.restore();
+  const list = SL(), inCh = (l, i) => chapOf(i) === chap;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); list.forEach((l, i) => { if (!inCh(l, i)) return; const n = nodePos(i); i % 10 ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.lineWidth = 14; ctx.strokeStyle = '#2a1810'; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#d9b985'; ctx.stroke(); ctx.restore();
+  if (chap) { hintPill(unlocked(11) ? 'Chapter 2: the Night Realm' : 'Opens with 20 stars or level 10', 300); }
+  if (list.length > 10) button(CHAPB, chap ? 'Chapter 1' : 'Chapter 2', null, true, chap ? 'green' : 'purple');
   list.forEach((l, i) => {
+    if (!inCh(l, i)) return;
     const n = nodePos(i), ok = unlocked(l.id), st = SP()[l.id] || 0, on = selLevel === i; const r = on ? 24 : 20;
     if (on) { ctx.beginPath(); ctx.arc(n.x, n.y, r + 5, 0, TAU); ctx.fillStyle = '#ff3b6b'; ctx.fill(); } { const nim = A.ext(!ok ? 'node_locked' : st ? 'node_done' : (l.boss || l.miniboss) ? 'node_boss' : 'node_open'); if (nim) ctx.drawImage(nim, n.x - r - 3, n.y - r - 3, 2 * r + 6, 2 * r + 6); }
     if (ok) text(String(l.id), n.x, n.y + 1, 19, '#fff', 'center', 800); else icon('lock', n.x, n.y, 22);
@@ -1023,7 +1030,8 @@ function tapStory(p) {
   const L = SL()[selLevel], go = LV => { if (storyMode === 'merge') { CL.start(LV); scene = 'classic'; track('run_start', { mode: 'merge', level: LV.id }); } else newGame(LV); curGameWasMerge = storyMode === 'merge'; };
   for (let i = 0; i < DIFFS.length; i++) if (inRect(p, tierRect(i))) { if (tierOK(L, i)) selTier = i; else toast(i && (SP()[L.id] || 0) > 0 ? 'Clear this level on ' + DIFFS[i - 1].n + ' first' : 'Clear this level on Normal first'); return; }
   if (inRect(p, R.lvPlay)) { if (unlocked(L.id)) go(L); else toast('Clear the previous level first'); return; }
-  SL().forEach((l, i) => { const n = nodePos(i); if (Math.hypot(p.x - n.x, p.y - n.y) < 26) { if (selLevel === i && unlocked(l.id)) go(l); else { selLevel = i; selTier = 0; } } });
+  if (SL().length > 10 && inRect(p, CHAPB)) { const c = chapOf(selLevel); selLevel = c ? 0 : 10; selTier = 0; AUDIO.play('click'); return; }
+  SL().forEach((l, i) => { if (chapOf(i) !== chapOf(selLevel)) return; const n = nodePos(i); if (Math.hypot(p.x - n.x, p.y - n.y) < 26) { if (selLevel === i && unlocked(l.id)) go(l); else { selLevel = i; selTier = 0; } } });
 }
 function tapSettings(p) {
   if (inRect(p, R.back)) { scene = 'menu'; resetArm = false; return; }

@@ -95,13 +95,13 @@ const THEMES = {   // palettes plus profondes, route de terre cerclée de brun f
   castle: { top: '#5a3a7a', bot: '#8f4a6a', road: '#cdb08a', edge: '#2a1424' },
 };
 function drawRoad(g, map, theme) {
-  const T = THEMES[theme] || THEMES.meadow;
+  const night = isNight(theme); theme = dayOf(theme); const T = THEMES[theme] || THEMES.meadow;
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   const path = () => { g.beginPath(); map.path.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
   path(); g.strokeStyle = 'rgba(10,4,2,0.4)'; g.lineWidth = map.roadHalf * 2 + 16; g.save(); g.translate(0, 5); g.stroke(); g.restore();
   path(); g.strokeStyle = '#1c0f08'; g.lineWidth = map.roadHalf * 2 + 10; g.stroke();
   path(); g.strokeStyle = T.edge; g.lineWidth = map.roadHalf * 2 + 5; g.stroke();
-  const rt = extImg('road_' + theme) || extImg('road'); path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
+  const r0 = (!night && extImg('road_' + theme)) || extImg('road'), rt = night && r0 ? moon(r0) : r0; path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
   path(); g.strokeStyle = 'rgba(70,40,20,0.22)'; g.lineWidth = 4; g.setLineDash([3, 14]); g.stroke(); g.setLineDash([]);
   g.restore();
 }
@@ -138,6 +138,16 @@ function castle(name, n) {   // ne teinte que la pierre (pixels peu saturés) : 
   const im = extImg(name), T = CASTLE[n]; if (!im || !T) return im;
   return remap(im, 'c' + n, (a, i) => { const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx < 30 || (mx - mn) / mx > 0.3) return; const k = mx / 255 * 1.12; for (let q = 0; q < 3; q++) a[i + q] = Math.min(255, T[q] * k); });
 }
+/* Décors de nuit (chapitre 2) : « n_forest » = bg_forest assombri et bleuté ; route et socles virent au clair de lune pour rester lisibles */
+const isNight = th => String(th).indexOf('n_') === 0, dayOf = th => isNight(th) ? th.slice(2) : th;
+function nightBg(im) {
+  const c = mk(im.width >> 1, im.height >> 1), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+  try { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; a[i] = (a[i] * .45 + l * .55) * .34 + 6; a[i + 1] = (a[i + 1] * .5 + l * .5) * .46 + 12; a[i + 2] = (a[i + 2] * .5 + l * .5) * .74 + 36; } g.putImageData(d, 0, 0); } catch (e) { return im; }
+  g.fillStyle = '#fff6c8'; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;      // lucioles
+  for (let i = 0; i < 46; i++) { const x = rnd() * c.width, y = rnd() * c.height, r = 1 + rnd() * 2.2; g.globalAlpha = 0.12; g.beginPath(); g.arc(x, y, r * 4, 0, TAU); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  g.globalAlpha = 1; return c;
+}
+const moon = im => remap(im, 'moon', (a, i) => { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; a[i] = Math.min(255, l * .82 + 14); a[i + 1] = Math.min(255, l * .92 + 20); a[i + 2] = Math.min(255, l * 1.1 + 40); });
 function silhouette(im) { return im.src ? remap(im, 'sil', (a, i) => { a[i] = 42; a[i + 1] = 28; a[i + 2] = 48; }) : im; }
 const API = {
   flash, castle, silhouette, CASTLE,
@@ -145,7 +155,8 @@ const API = {
   defender(id, lvl, skin) { return skinned(extImg(id + PF.rankOf(lvl)) || blank, id, skin); },
   monster(id) { return extImg('m_' + id) || blank; },
   icon(name) { return extImg('ic_' + name) || get('ic_' + name, () => drawIcon(name)); },
-  background(theme) { const im = extImg('bg_' + theme); if (im) return { img: im, ext: true }; return { img: get('bg_' + theme, () => plain(theme)), ext: false }; },
+  slot(theme) { if (isNight(theme)) { const s = extImg('slot'); return s && moon(s); } return extImg('slot_' + theme) || extImg('slot'); },
+  background(theme) { if (isNight(theme)) { const b = extImg('bg_' + dayOf(theme)); if (b) return { img: nightBg(b), ext: true }; theme = dayOf(theme); } const im = extImg('bg_' + theme); if (im) return { img: im, ext: true }; return { img: get('bg_' + theme, () => plain(theme)), ext: false }; },
   ext: extImg,
 };
 root.PFArt = API;
