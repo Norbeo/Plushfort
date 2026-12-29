@@ -50,7 +50,7 @@ const MON = {
   quill:    { name: 'Quill Bandit',     hp: 1.7,  spd: 1.15, gold: 1.8, size: 46, color: '#35507a', rage: 1.7, swarm: 2 },   // accélère sous 50 % de vie
   lumoth:   { name: 'Lantern Moth',     hp: 1.2,  spd: 0.95, gold: 2.6, size: 52, color: '#4fb8b0', fly: true, haste: 1.3 },  // sa lanterne fait courir ses voisins
   beetle:   { name: 'Beetle Knight',    hp: 4.6,  spd: 0.62, gold: 3.8, size: 58, color: '#1f8a5a', armor: 'plate', shell: 6 }, // bouclier : absorbe les 6 premiers coups
-  owl:      { name: 'Owl Queen',        hp: 32,   spd: 0.34, gold: 30,  size: 108, color: '#2b3f7a', boss: true, summons: 'lumoth' },
+  owl:      { name: 'Owl Queen',        hp: 32,   spd: 0.34, gold: 30,  size: 96, color: '#2b3f7a', boss: true, summons: 'lumoth' },
   king:     { name: 'King Cavity',      hp: 34,   spd: 0.34, gold: 30,  size: 110, color: '#5c4a7a', boss: true },
 };
 /* Ordre d'apparition en mode infini (id, vague d'entrée, poids) */
