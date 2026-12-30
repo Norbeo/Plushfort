@@ -160,7 +160,7 @@ const moon = (im, rk) => { const T = REALM[rk].road; return remap(im, 'road' + r
 const TINT = { ember: [[30, 6, 6], [150, 30, 14], [246, 120, 32], [255, 238, 176]], frost: [[10, 22, 56], [36, 104, 184], [126, 214, 250], [246, 255, 255]], void: [[12, 4, 24], [74, 22, 118], [186, 72, 206], [255, 214, 255]] };
 function monster(id) {
   const im = extImg('m_' + id); if (im) return im; const L = PF.MON[id] && PF.MON[id].look, b = L && extImg('m_' + L[0]);
-  return b ? remap(b, 't' + L[1], rampFn(TINT[L[1]], 0.22)) : blank;
+  return b && !L[1] ? b : b ? remap(b, 't' + L[1], rampFn(TINT[L[1]], 0.22)) : blank;
 }
 function silhouette(im) { return im.src ? remap(im, 'sil', (a, i) => { a[i] = 42; a[i + 1] = 28; a[i + 2] = 48; }) : im; }
 const API = {

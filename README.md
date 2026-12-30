@@ -28,10 +28,6 @@ Le design Canva « Claude - Plushfort export » (`DAHfIkxQk08`) sert de passerel
 - Aventure : `LEVELS` et `MAPDEFS` dans `td.js`. Fusion : `MLEVELS` dans `logic.js`. Pouvoirs communs des monstres : `monTick`, `monHit` dans `content.js`.
 - Réglage de la difficulté : `node tools/tune.cjs td|merge`, puis contrôle avec `UP=plus PLUS=2|4|6 MAS=900 node tools/sim.cjs niveaux` ou `node tools/simtd.cjs 24 applique plus`.
 - Décors `n_ e_ c_ v_` : recoloriage des décors du chapitre 1 (`REALM` dans `art.js`). Une image `bg_e_desert.jpg`, si elle existe, prend sa place.
-- Monstres des chapitres 3 à 5 : recoloriés (`look`) tant que `m_<id>.png` n'existe pas ; déposer l'image et relancer `node tools/build-manifest.mjs` suffit.
+- Monstres : images `m_<id>.png` ; sans image, `look` recolorie un monstre de base.
 
-### Planche Canva à faire (1 image, 3x3, fond uni magenta, référence : planche des monstres)
-
-Rang 1, Braise : `cinder` boule de lave craquelée ; `magboar` sanglier de magma aux défenses incandescentes ; `emdragon` dragon de braise (boss).
-Rang 2, Cristal : `frostwolf` loup de givre ; `crystal` golem de cristaux ; `marshal` maréchal en armure de glace avec grand bouclier (boss).
-Rang 3, Ombres : `shade` spectre d'ombre effiloché ; `hexer` sorcière au bâton violet ; `voidking` roi du Néant, couronne brisée et cape d'étoiles (boss).
+Planche des 9 monstres faite le 30/12/2026 (Canva MAHfOG29HHE), découpée avec `tools/cutout.py ... --rows 3 --glow` (nettoie flammes et fumée). L'Étincelle réutilise l'image du Gloop de braise en petit.

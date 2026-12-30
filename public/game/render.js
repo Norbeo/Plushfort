@@ -301,11 +301,17 @@ function drawTDScene() {
   // flèche d'aide
   if (hint && !drag) { const a = game.map.slots[hint[0]], b = game.map.slots[hint[1]], k = (now * 0.9) % 1; ctx.font = '26px sans-serif'; icon('paw', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 20, 22); }
 }
+/* Halo clair derrière les monstres : les plus sombres restent lisibles sur les décors de nuit, de braise et d'ombre */
+const glows = {};
+function glow(rgb, r) {
+  let c = glows[rgb]; if (!c) { c = glows[rgb] = A.mk(96, 96); const g = c.getContext('2d'), q = g.createRadialGradient(48, 48, 6, 48, 48, 48); q.addColorStop(0, 'rgba(' + rgb + ',0.75)'); q.addColorStop(0.6, 'rgba(' + rgb + ',0.4)'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); }
+  ctx.drawImage(c, -r, -r, r * 2, r * 2);
+}
 /* Corps d'un monstre et signes de ses pouvoirs, communs aux deux modes (repère déjà centré sur lui) */
 function monBody(e, sz) {
   if (e.lit) { ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(0, 0, sz * 0.55, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   if (e.rush) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.globalAlpha = 0.8; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * sz * 0.22, -sz * 0.5); ctx.lineTo(i * sz * 0.22, -sz * 0.78); ctx.stroke(); } ctx.globalAlpha = 1; }
-  if (e.gone) ctx.globalAlpha = 0.32;
+  if (e.gone) ctx.globalAlpha = 0.4;
   sprite(A.monster(e.kind), 0, 0, sz, e.flash > 0); ctx.globalAlpha = 1;
   if (e.sh > 0) { ctx.strokeStyle = 'rgba(190,240,255,0.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 2, sz * 0.52, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, e.sh / 6)); ctx.stroke(); }
   if (e.mend) { const y = -sz * 0.35 - (now * 18) % 12; ctx.fillStyle = '#8dff9a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(sz * 0.3, y, 10, 4); ctx.rect(sz * 0.3 + 3, y - 3, 4, 10); ctx.fill(); }
@@ -446,15 +452,15 @@ const CL = (function () {
   function start(L) { G = new MTc.Game(null, L); tipW = 0; M.applyMeta(G, save); G.tier = L ? selTier : 0; G.hpMul = DIFFS[G.tier].hp * (L ? L.mul : 1); useBoost(G, L); G.won = false; G.stars = 0; G.picked = []; startAny(); }
   function mergePair() { const cells = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G.board[r][c]) cells.push([r, c, G.board[r][c]]); for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (G.canMerge(cells[i][2], cells[j][2])) return [cells[i], cells[j]]; return null; }
   function drawScene() {
-    const th = G.level ? G.level.theme : 'meadow', dim2 = th[1] === '_' ? 0.45 : 1;
+    const th = G.level ? G.level.theme : 'meadow', rk = th[1] === '_' ? th[0] : '', dim2 = { n: 0.55, e: 0.9, c: 0.45, v: 0.9 }[rk] || 1, halo = { n: '190,215,255', e: '255,214,150', v: '236,205,255' }[rk];
     bgFor(th, null, 'merge:' + th);
     // voies
     for (let c = 0; c < COLS; c++) { ctx.fillStyle = c % 2 ? 'rgba(255,255,255,' + 0.28 * dim2 + ')' : 'rgba(255,255,255,' + 0.14 * dim2 + ')'; ctx.fillRect(c * CW, LANE_Y, CW, WALL_Y - LANE_Y); }
     ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * CW, LANE_Y); ctx.lineTo(c * CW, WALL_Y); ctx.stroke(); } ctx.setLineDash([]);
     // ennemis
     const es = G.enemies.slice().sort((a, b) => a.y - b.y);
-    for (const e of es) { if (e.y < -2) continue; const K = MTc.CFG.KINDS[e.kind], x = e.col * CW + CW / 2, y = LANE_Y + e.y, sz = Math.min(e.boss ? 80 : 66, K.size * 1.05), hop = Math.abs(Math.sin((now * 6) + e.id)) * 4;
-      shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); monBody(e, sz); ctx.restore();
+    for (const e of es) { if (e.y < -2) continue; const K = MTc.CFG.KINDS[e.kind], x = e.col * CW + CW / 2, y = LANE_Y + e.y, sz = Math.min(e.boss ? 92 : 66, K.size * 1.05), hop = Math.abs(Math.sin((now * 6) + e.id)) * 4;
+      shadow(x, y + sz * 0.2, sz * 0.3); ctx.save(); ctx.translate(x, y - sz * 0.3 - hop); if (halo) glow(halo, sz * 0.72); ctx.rotate(Math.sin(now * 6 + e.id) * 0.07); monBody(e, sz); ctx.restore();
       if (e.hp < e.maxhp || e.boss) { const bw = e.boss ? 56 : 30; bar(x - bw / 2, y - sz * 0.85 - hop, bw, e.boss ? 8 : 5, e.hp / e.maxhp, e.boss ? '#e8336f' : '#37a935'); } }
     // mur
     { const wi = A.castle('wallseg', save.castle); if (wi) { const ww = CW - 2, wh = ww * wi.height / wi.width; for (let c = 0; c < COLS; c++) { ctx.save(); ctx.drawImage(G.leakT > 0 ? A.flash(wi, '#ff4a3a') : wi, c * CW + 1, WALL_Y + 22 - wh, ww, wh); ctx.restore(); } } }

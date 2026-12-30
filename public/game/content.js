@@ -54,16 +54,16 @@ const MON = {
   beetle:   { name: 'Beetle Knight',    hp: 4.6,  spd: 0.62, gold: 3.8, size: 58, color: '#1f8a5a', armor: 'plate', shell: 6 }, // bouclier : absorbe les 6 premiers coups
   owl:      { name: 'Owl Queen',        hp: 32,   spd: 0.34, gold: 30,  size: 96, color: '#2b3f7a', boss: true, summons: 'lumoth' },
   /* Chapitres 3 à 5. look : [monstre de base, teinte] tant que l'image m_<id>.png n'existe pas (voir art.js) */
-  cinder:   { name: 'Cinder Gloop',     hp: 1.8,  spd: 0.9,  gold: 1.8, size: 50, color: '#e2572b', split: 'spark', look: ['slime', 'ember'] },             // éclate en deux étincelles
-  spark:    { name: 'Spark',            hp: 0.35, spd: 1.55, gold: 0.4, size: 30, color: '#ffb347', look: ['nibbler', 'ember'] },
+  cinder:   { name: 'Cinder Gloop',     hp: 1.8,  spd: 0.9,  gold: 1.8, size: 50, color: '#e2572b', split: 'spark', look: ['slime', 'ember'] },             // éclate en deux étincelles (même image, en petit)
+  spark:    { name: 'Spark',            hp: 0.35, spd: 1.55, gold: 0.4, size: 32, color: '#ffb347', look: ['cinder'] },
   magboar:  { name: 'Magma Boar',       hp: 4.2,  spd: 0.6,  gold: 3.6, size: 60, color: '#c23a1c', armor: 'plate', charge: 3, look: ['boar', 'ember'] },   // fonce 1 s toutes les 4 s
-  emdragon: { name: 'Ember Dragon',     hp: 34,   spd: 0.34, gold: 32,  size: 96, color: '#d8401f', boss: true, summons: 'cinder', look: ['dragon', 'ember'] },
+  emdragon: { name: 'Ember Dragon',     hp: 34,   spd: 0.34, gold: 32,  size: 112, color: '#d8401f', boss: true, summons: 'cinder', look: ['dragon', 'ember'] },
   frostwolf:{ name: 'Frost Wolf',       hp: 1.5,  spd: 1.3,  gold: 1.8, size: 46, color: '#5fc3ea', swarm: 2, cold: true, look: ['wolfie', 'frost'] },       // insensible au froid
   crystal:  { name: 'Crystal Golem',    hp: 5.6,  spd: 0.5,  gold: 4.4, size: 64, color: '#7ad9f0', armor: 'plate', cold: true, regen: 0.09, look: ['golem', 'frost'] }, // se répare dès qu'on le laisse tranquille
   marshal:  { name: 'Frost Marshal',    hp: 34,   spd: 0.34, gold: 34,  size: 92, color: '#3d9fd6', boss: true, ward: 4, look: ['general', 'frost'] },         // distribue des boucliers
   shade:    { name: 'Shade',            hp: 1.6,  spd: 1.05, gold: 2,   size: 52, color: '#8b3fc0', armor: 'ghost', phase: true, look: ['boo', 'void'] },     // disparaît 1 s toutes les 3 s
   hexer:    { name: 'Hex Witch',        hp: 2.3,  spd: 0.75, gold: 3.4, size: 54, color: '#a02fb0', armor: 'ghost', hex: 6, look: ['witchling', 'void'] },     // endort un héros
-  voidking: { name: 'Void King',        hp: 38,   spd: 0.33, gold: 40,  size: 110, color: '#5a1f8a', boss: true, hex: 5, summons: 'shade', look: ['king', 'void'] },
+  voidking: { name: 'Void King',        hp: 38,   spd: 0.33, gold: 40,  size: 122, color: '#5a1f8a', boss: true, hex: 5, summons: 'shade', look: ['king', 'void'] },
   king:     { name: 'King Cavity',      hp: 34,   spd: 0.34, gold: 30,  size: 110, color: '#5c4a7a', boss: true },
 };
 /* Ordre d'apparition en mode infini (id, vague d'entrée, poids) */
