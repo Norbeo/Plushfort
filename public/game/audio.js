@@ -39,6 +39,7 @@ const SFX = {
   shot_fox() { noise(0.14, 0.3, 'lowpass', 1400); osc('sawtooth', 300, 90, 0.16, 0.1); },
   shot_penguin() { osc('sine', 1500, 900, 0.14, 0.12); noise(0.08, 0.2, 'highpass', 5000); },
   shot_pup() { noise(0.08, 0.2, 'bandpass', 1400); osc('triangle', 300, 140, 0.1, 0.16); },
+  shot_raccoon() { osc('triangle', 1250, 1700, 0.07, 0.12); osc('sine', 2100, 2500, 0.09, 0.05, 0.03); },
   shot_panda() { osc('sine', 1100, 1400, 0.14, 0.12); osc('sine', 1650, 2100, 0.1, 0.06); },
   kill() { osc('sine', 500, 1100, 0.1, 0.16); osc('sine', 800, 1500, 0.08, 0.06, 0.03); },
   killboss() { [392, 523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, 0, 0.3, 0.2, i * 0.07)); },
