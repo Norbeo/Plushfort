@@ -28,7 +28,7 @@ function play(level, mi, seed, skill, save, tier) {
 }
 const N = +process.argv[2] || 30, skill = process.argv[3] || 'applique', upMode = process.argv[4] || 'none', maxUp = upMode === 'max', tierArg = +process.argv[5] || 0;
 const save = M.defaultSave(); if (process.env.MAS) for (const id of ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda', 'raccoon']) save.mas[id] = +process.env.MAS;   // MAS=900 : maîtrise maximale
-if (upMode === 'max') M.UPGRADES.forEach(u => { save.ups[u.id] = u.max; }); if (upMode === 'mid') M.UPGRADES.forEach(u => { save.ups[u.id] = Math.floor(u.max / 2); });
+if (upMode === 'max') M.UPGRADES.forEach(u => { save.ups[u.id] = u.max; }); if (upMode === 'plus') M.UPGRADES.forEach(u => { save.ups[u.id] = u.max + (u.id === 'dmg' || u.id === 'rate' ? +(process.env.PLUS || 6) : 0); }); if (upMode === 'mid') M.UPGRADES.forEach(u => { save.ups[u.id] = Math.floor(u.max / 2); });
 if (process.env.DIFF) process.env.DIFF.split(',').forEach(kv => { const [i, d] = kv.split(':'); LEVELS[i - 1].diff = +d; });
 console.log(`Adventure — bot ${skill}, upgrades ${upMode}, tier ${tierArg} (${N} runs/level)`);
 const only = (process.env.ONLY || '').split(',').filter(Boolean).map(Number);   // ONLY=11,12 : seulement ces niveaux

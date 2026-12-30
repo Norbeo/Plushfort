@@ -1,0 +1,35 @@
+// Chapitres 2 à 5 des deux modes : ouverture, navigation, pouvoirs des monstres, 30 niveaux lancés, boss, paliers, reprise
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
+const sv = spawn('python3', ['-m', 'http.server', '8127', '-d', 'dist'], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 900));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }), pg = await b.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1.5 });
+const errs = []; pg.on('pageerror', e => errs.push(String(e))); let ko = 0; const D = '/tmp/shots/ch'; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+const ev = (f, a) => pg.evaluate(f, a), wait = t => pg.waitForTimeout(t), shot = n => pg.screenshot({ path: `${D}/${n}.png` }), tap = async (x, y, w = 300) => { await pg.mouse.click(x, y); await wait(w); }, sc = () => ev(() => __pfDebug().scene);
+const ok = (n, c, x) => { console.log((c ? 'OK    ' : 'ECHEC ') + n + (x !== undefined ? ' : ' + JSON.stringify(x) : '')); if (!c) ko++; };
+await pg.addInitScript(() => localStorage.setItem('plushfort_lang', 'fr')); await pg.goto('http://localhost:8127/'); await wait(3500);
+await ev(() => { const s = __pfTest.save(); s.tut = 1; Object.assign(s.seen, { offer: 1, fox: 1, penguin: 1, panda: 1, raccoon: 1 }); for (const k of PF.DEF_IDS) s.evo[k] = 4; for (let i = 1; i <= 6; i++) s.mprog[i] = 3; __pfTest.gotoStory('merge'); }); await wait(300); await shot('m1');
+await tap(319, 162); await shot('m2_ferme'); await tap(250, 607); ok('Fusion ch.2 fermé à 18 étoiles', await sc() === 'story');
+await ev(() => { __pfTest.save().mprog[7] = 2; }); await wait(200); await tap(250, 607, 700); ok('Fusion ch.2 ouvert à 20 étoiles', await ev(() => __pfTest.game().level.id === 11 && !!__pfTest.game().level.pool), await sc());
+await wait(1500); await ev(() => __pfTest.gotoStory('td')); await wait(200); for (let i = 0; i < 5; i++) await tap(319, 162); await shot('t5_ferme'); for (let i = 0; i < 5; i++) await tap(40, 162); await shot('t1');
+const cap = () => ev(() => MTMeta.UPGRADES.filter(u => u.id === 'dmg' || u.id === 'rate').map(u => MTMeta.upMax(__pfTest.save(), u))); const c0 = await cap(); await ev(() => { __pfTest.save().prog[15] = 1; __pfTest.save().gems = 99999; __pfTest.save().ups.dmg = 10; }); const c1 = await cap(); ok('paliers : +2 niveaux au chapitre 3', c1[0] === c0[0] + 2 && c1[1] === c0[1] + 2, [c0, c1]);
+await ev(() => __pfTest.setScene('ups')); await wait(200); await tap(296, 254); ok('niveau 11 de dégâts acheté', await ev(() => __pfTest.save().ups.dmg) === 11); await shot('ups');
+await ev(() => { const s = __pfTest.save(); for (let i = 1; i <= 30; i++) { s.prog[i] = 3; s.mprog[i] = 3; } }); ok('tout est ouvert, 90 étoiles', await ev(() => MTMeta.chapMax(__pfTest.save()) === 4 && MTMeta.starSum(__pfTest.save(), 'm') === 90));
+await ev(() => __pfTest.gotoStory('merge')); await wait(200); for (let i = 0; i < 4; i++) { await tap(40, 162, 80); } for (let i = 2; i <= 5; i++) { await tap(319, 162); await shot('carte' + i); }
+for (let l = 10; l < 30; l++) { const n = await ev(l => { __pfTest.newGame(TD.LEVELS[l]); const G = __pfTest.game(); for (let i = 0; i < 12; i++) G.addUnit(PF.DEF_IDS[i % 7], 1 + i % 6); G.mods.dmg = 0.03; G.wall = G.wallMax = 999; G.wave = TD.LEVELS[l].waves - 1; G.nextQ = null; G.startWave(); G.spawnQ.sort((a, b) => (PF.MON[b.k].boss ? 1 : 0) - (PF.MON[a.k].boss ? 1 : 0)); G.spdMul = 1.4; return G.map.slots.length; }, l); await wait(5200); await shot('td' + (l + 1)); if (n < 12) ok('assez de socles au niveau ' + (l + 1), false, n); }
+for (let l = 10; l < 30; l++) { await ev(l => { __pfTest.startMerge(MT.MLEVELS[l]); const G = __pfTest.game(); for (let i = 0; i < 11; i++) G.addUnit(PF.DEF_IDS[i % 7], 1 + i % 6); G.mods.dmg = 0.03; G.wall = G.wallMax = 999; G.wave = MT.MLEVELS[l].waves - 1; G.startWave(); G.spawnQ.sort((a, b) => (PF.MON[b].boss ? 1 : 0) - (PF.MON[a].boss ? 1 : 0)); }, l); await wait(4600); await shot('fu' + (l + 1)); }
+ok('Roi du Néant présent en Fusion', await ev(() => __pfTest.game().enemies.some(e => e.kind === 'voidking')));
+// pouvoirs, mesurés sur le moteur seul
+const P = await ev(() => { const o = {}, run = (g, s) => { for (let t = 0; t < s; t += 0.05) g.update(0.05); };
+  const mk = k => { const g = new MT.Game(3, MT.MLEVELS[29]); g.spawnQ = ['slime']; g.spawnT = 1e9; g.spawn(k); return g; }, tk = k => { const g = new TD.TDGame({ level: TD.LEVELS[29], map: TD.buildMap(TD.MAPDEFS[29].path, { slots: 14 }), seed: 3 }); g.spawnQ = [{ k: 'slime', gap: 1 }]; g.spawnT = 1e9; g.spawn({ k }); return g; };
+  for (const [n, f] of [['fusion', mk], ['aventure', tk]]) { const r = o[n] = {}; let g;
+    g = f('cinder'); g.enemies[0].hp = 0; g.update(0.05); r.eclate = g.enemies.filter(e => e.kind === 'spark').length === 2;
+    g = f('crystal'); g.enemies[0].hp *= 0.5; const h = g.enemies[0].hp; run(g, 2); r.repare = g.enemies[0].hp > h;
+    g = f('shade'); let a = 0, z = 0; for (let t = 0; t < 7; t += 0.05) { g.update(0.05); g.enemies[0] && g.enemies[0].gone ? a++ : z++; } r.disparait = a > 20 && z > 40;
+    g = f('magboar'); let q = 0; for (let t = 0; t < 8; t += 0.05) { g.update(0.05); if (g.enemies[0] && g.enemies[0].rush) q++; } r.charge = q > 20 && q < 60;
+    g = f('hexer'); for (const id of PF.DEF_IDS) for (let i = 0; i < 2; i++) g.addUnit(id, 1); g.mods.dmg = 0; let s = 0; const us = () => g.board ? g.board.flat() : g.units; for (let t = 0; t < 14; t += 0.05) { g.update(0.05); if (us().some(u => u && u.slp > 0)) s++; } r.endort = s > 20;
+    const L = us(), i = L.findIndex(u => u); L[i].slp = 3; const j = L.findIndex((u, k) => k !== i); if (g.board) g.move(Math.floor(i / 5), i % 5, Math.floor(j / 5), j % 5); else g.move(i, j); r.reveil = us().every(u => !u || u !== L[i] || !(u.slp > 0));
+    g = f('marshal'); g.spawn(n === 'fusion' ? 'slime' : { k: 'slime' }); g.enemies.forEach(e => { if (g.board) { e.col = 2; e.y = 30; } else e.d = 60; e.spd = 0; }); run(g, 5.2); r.boucliers = g.enemies.some(e => e.kind === 'slime' && e.sh === 4);
+    g = f('frostwolf'); g.addUnit('penguin', 8); g.mods.dmg = 0; if (!g.board) { g.enemies[0].d = 300; } let c = 0; for (let t = 0; t < 3; t += 0.05) { g.update(0.05); if (g.enemies[0] && (g.enemies[0].chill > 0 || g.enemies[0].freeze > 0)) c++; } r.froid = c === 0; }
+  return o; });
+for (const m of Object.keys(P)) for (const k of Object.keys(P[m])) ok('pouvoir ' + k + ' (' + m + ')', P[m][k]);
+await ev(() => { __pfTest.startMerge(MT.MLEVELS[21]); const G = __pfTest.game(); G.wave = 3; G.startWave(); }); await wait(500); await pg.reload(); await wait(3500); await tap(180, 356, 500); ok('reprise d’une partie de Fusion ch.4', await ev(() => __pfTest.game().level.id === 22 && __pfTest.game().wave === 4 && __pfTest.game().spawnQ.length > 0));
+console.log(JSON.stringify(errs)); if (errs.length) ko++; await b.close(); sv.kill(); process.exit(ko ? 1 : 0);

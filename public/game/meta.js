@@ -30,7 +30,15 @@ const UPGRADES = [
     desc: l => 'Start with a level ' + (l + 1) + ' champion',
     apply: (g, l) => { g.addUnit(g.randomType(), l + 1); } },
 ];
-const upCost = (u, lvl) => Math.round(u.base * Math.pow(u.grow, lvl));   // coût pour passer de lvl à lvl+1
+/* coût pour passer de lvl à lvl+1 ; au-delà du plafond d'origine (paliers des chapitres 3 à 5) le prix monte doucement */
+const upCost = (u, lvl) => lvl < u.max ? Math.round(u.base * Math.pow(u.grow, lvl)) : Math.round(u.base * Math.pow(u.grow, u.max - 1) * 0.6 * (1 + 0.12 * (lvl - u.max)));
+/* ---------- Chapitres : 10 niveaux puis 5 par chapitre. Un chapitre s'ouvre en battant le niveau précédent OU avec assez d'étoiles ---------- */
+const CH_START = [0, 10, 15, 20, 25], CH_STARS = [0, 20, 33, 46, 59];
+const chapOf = i => { let c = 0; while (c < CH_START.length - 1 && i >= CH_START[c + 1]) c++; return c; };
+const chapOpen = (save, m, c) => c === 0 || ((m === 'm' ? save.mprog : save.prog)[CH_START[c]] || 0) > 0 || starSum(save, m) >= CH_STARS[c];
+const chapMax = save => { let c = CH_START.length - 1; while (c > 0 && !chapOpen(save, 't', c) && !chapOpen(save, 'm', c)) c--; return c; };
+/* Chaque chapitre ouvert à partir du 3e ajoute 2 niveaux à Power Paws et Zoomies */
+const upMax = (save, u) => u.max + (u.id === 'dmg' || u.id === 'rate' ? 2 * Math.max(0, chapMax(save) - 1) : 0);
 
 /* Boutique (achats SIMULÉS sur le web ; sur mobile, RevenueCat) */
 const PRODUCTS = [
@@ -60,7 +68,7 @@ function sanitize(raw) {
   s.runs = Math.max(0, Math.floor(+raw.runs || 0));
   s.vip = !!raw.vip;
   if (raw.ups && typeof raw.ups === 'object') for (const u of UPGRADES) {
-    s.ups[u.id] = Math.min(u.max, Math.max(0, Math.floor(+raw.ups[u.id] || 0)));
+    s.ups[u.id] = Math.min(u.max + (u.id === 'dmg' || u.id === 'rate' ? 6 : 0), Math.max(0, Math.floor(+raw.ups[u.id] || 0)));
   }
   if (raw.prog && typeof raw.prog === 'object') for (let i = 1; i <= 40; i++) { const v = Math.min(3, Math.max(0, Math.floor(+raw.prog[i] || 0))); if (v) s.prog[i] = v; }
   if (raw.mprog && typeof raw.mprog === 'object') for (let i = 1; i <= 40; i++) { const v = Math.min(3, Math.max(0, Math.floor(+raw.mprog[i] || 0))); if (v) s.mprog[i] = v; }
@@ -69,7 +77,7 @@ function sanitize(raw) {
   if (raw.set && typeof raw.set === 'object') for (const k of ['sfx', 'mus', 'vib']) if (raw.set[k] === false) s.set[k] = false;
   if (raw.set && raw.set.fast === true) s.set.fast = true;
   const HID = ['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda', 'raccoon'], int = (v, mx) => Math.min(mx, Math.max(0, Math.floor(+v || 0))), ob = v => (v && typeof v === 'object') ? v : {};
-  s.xp = int(raw.xp, 1e7); s.bestTd = int(raw.bestTd, 9999); s.chest.t = int(ob(raw.chest).t, 6); s.chest.m = int(ob(raw.chest).m, 4);
+  s.xp = int(raw.xp, 1e7); s.bestTd = int(raw.bestTd, 9999); s.chest.t = int(ob(raw.chest).t, CHESTS.length); s.chest.m = int(ob(raw.chest).m, CHESTS.length);
   for (const id of HID) { const m = int(ob(raw.mas)[id], 1e6), e = int(ob(raw.evo)[id], 4), o = int(ob(raw.own)[id], 15); if (m) s.mas[id] = m; if (e) s.evo[id] = e; if (o) s.own[id] = o; }
   for (const id of HID) { const k = int(ob(raw.skin)[id], 3); if (k && skinOwned(s, id, k)) s.skin[id] = k; }
   { const k = int(raw.castle, 5); if (castleOwned(s, k)) s.castle = k; }
@@ -103,10 +111,9 @@ const lvlGems = l => 10 + 2 * Math.min(20, l);
 function xpAdd(save, n) { const a = plInfo(save.xp).lvl; save.xp += Math.max(0, Math.floor(n)); const b = plInfo(save.xp).lvl; let g = 0; for (let l = a + 1; l <= b; l++) g += lvlGems(l); save.gems += g; return { from: a, to: b, gems: g }; }
 const castleOwned = (save, k) => k >= 0 && k < CASTLES.length && plInfo(save.xp).lvl >= CASTLES[k];
 /* ---------- Coffres d'étoiles : un palier après l'autre, par mode ---------- */
-const CHESTS = [[6, 40], [14, 80], [22, 140], [30, 250]], CHESTS_T = [...CHESTS, [38, 320], [45, 500]];   // Aventure : 15 niveaux, 45 étoiles
-const chestsOf = m => m === 'm' ? CHESTS : CHESTS_T;
+const CHESTS = [[6, 40], [14, 80], [22, 140], [30, 250], [38, 320], [45, 500], [52, 380], [60, 650], [68, 480], [75, 800], [83, 600], [90, 1200]];   // 30 niveaux, 90 étoiles par mode
 const starSum = (save, m) => { const p = m === 'm' ? save.mprog : save.prog; return Object.keys(p).reduce((a, k) => a + p[k], 0); };
-function chestInfo(save, m) { const i = save.chest[m], n = starSum(save, m), C = chestsOf(m); return i >= C.length ? { done: true, stars: n } : { stars: n, need: C[i][0], gems: Math.round(C[i][1] * (save.vip ? 1.5 : 1)), ready: n >= C[i][0] }; }
+function chestInfo(save, m) { const i = save.chest[m], n = starSum(save, m), C = CHESTS; return i >= C.length ? { done: true, stars: n } : { stars: n, need: C[i][0], gems: Math.round(C[i][1] * (save.vip ? 1.5 : 1)), ready: n >= C[i][0] }; }
 function chestClaim(save, m) { const c = chestInfo(save, m); if (!c.ready) return 0; save.chest[m]++; save.gems += c.gems; return c.gems; }
 
 /* Applique les améliorations achetées à une partie neuve (avant le premier tir). */
@@ -126,7 +133,7 @@ function gemsFor(g, save) {
 function buyUpgrade(save, id) {
   const u = UPGRADES.find(x => x.id === id); if (!u) return false;
   const lvl = save.ups[id] || 0;
-  if (lvl >= u.max) return false;
+  if (lvl >= upMax(save, u)) return false;
   const c = upCost(u, lvl);
   if (save.gems < c) return false;
   save.gems -= c; save.ups[id] = lvl + 1;
@@ -252,7 +259,7 @@ function claimAch(save, id) {
 const achBadge = save => ACHS.some(a => achReady(save, a));
 function statsAdd(save, merges, kills) { save.st.merges += Math.max(0, merges | 0); save.st.kills += Math.max(0, kills | 0); }
 
-root.MTMeta = { UPGRADES, PRODUCTS, DAILY, upCost, defaultSave, sanitize, applyMeta, gemsFor,
+root.MTMeta = { chapOf, chapOpen, chapMax, upMax, CH_START, CH_STARS, UPGRADES, PRODUCTS, DAILY, upCost, defaultSave, sanitize, applyMeta, gemsFor,
   buyUpgrade, buyProduct, WHEEL, SPIN_ADS, PIGGY_CAP, PIGGY_MIN, PIGGY_PRICE, breakPiggy, piggyAdd, spinStatus, spinPick, spinApply, dailyStatus, claimDaily, dayAdd,
   QREWARD, QBONUS, questsFor, questText, questProgress, questReady, claimQuest, claimQuestBonus, questDouble, questBadge,
   MAS_MAX, SKINS, masInfo, masAdd, skinOwned, skinBuy, plInfo, xpAdd, lvlGems, CASTLES, castleOwned, CHESTS, chestInfo, chestClaim, starSum,

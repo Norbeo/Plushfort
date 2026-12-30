@@ -95,13 +95,13 @@ const THEMES = {   // palettes plus profondes, route de terre cerclée de brun f
   castle: { top: '#5a3a7a', bot: '#8f4a6a', road: '#cdb08a', edge: '#2a1424' },
 };
 function drawRoad(g, map, theme) {
-  const night = isNight(theme); theme = dayOf(theme); const T = THEMES[theme] || THEMES.meadow;
+  const night = realmOf(theme); theme = dayOf(theme); const T = THEMES[theme] || THEMES.meadow;
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   const path = () => { g.beginPath(); map.path.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
   path(); g.strokeStyle = 'rgba(10,4,2,0.4)'; g.lineWidth = map.roadHalf * 2 + 16; g.save(); g.translate(0, 5); g.stroke(); g.restore();
   path(); g.strokeStyle = '#1c0f08'; g.lineWidth = map.roadHalf * 2 + 10; g.stroke();
   path(); g.strokeStyle = T.edge; g.lineWidth = map.roadHalf * 2 + 5; g.stroke();
-  const r0 = (!night && extImg('road_' + theme)) || extImg('road'), rt = night && r0 ? moon(r0) : r0; path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
+  const r0 = (!night && extImg('road_' + theme)) || extImg('road'), rt = night && r0 ? moon(r0, night) : r0; path(); g.strokeStyle = rt ? g.createPattern(rt, 'repeat') : T.road; g.lineWidth = map.roadHalf * 2 - 2; g.stroke();
   path(); g.strokeStyle = 'rgba(70,40,20,0.22)'; g.lineWidth = 4; g.setLineDash([3, 14]); g.stroke(); g.setLineDash([]);
   g.restore();
 }
@@ -112,7 +112,7 @@ const blank = mk(8, 8);
 function plain(theme) { const T = THEMES[theme] || THEMES.meadow, c = mk(360, 640), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, T.top); gr.addColorStop(1, T.bot); g.fillStyle = gr; g.fillRect(0, 0, 360, 640); return c; }
 /* version éclaircie d'une image (coup reçu), calculée une fois puis gardée */
 const fl = new Map();
-function flash(im, col) { const k = (col || '') + (im.src || ''); let c = im.src ? fl.get(k) : null; if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
+function flash(im, col) { const id = im.src || im._k || '', k = (col || '') + id; let c = id ? fl.get(k) : null; if (!c) { c = mk(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = col ? 0.35 : 0.55; g.fillStyle = col || '#fff'; g.fillRect(0, 0, c.width, c.height); fl.set(k, c); } return c; }
 /* ---------- Tenues et couleurs de château : recoloriage des images existantes, calculé une fois puis gardé ----------
    Calcul pixel par pixel (et non ctx.filter, absent de Safari/iOS). */
 const HUE = { bunny: 170, kitty: 55, pup: 150, fox: 195, penguin: 140, panda: 130, raccoon: 100 };        // rotation de teinte de la 1re tenue
@@ -123,7 +123,7 @@ function remap(im, key, fn) {
   const k = key + im.src; let c = rc.get(k); if (c) return c;
   c = mk(im.width, im.height); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   try { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3]) fn(a, i); g.putImageData(d, 0, 0); } catch (e) { return im; }
-  rc.set(k, c); return c;
+  c._k = k; rc.set(k, c); return c;
 }
 function hueFn(deg) {        // rotation de teinte à luminosité constante (matrice standard)
   const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
@@ -138,25 +138,39 @@ function castle(name, n) {   // ne teinte que la pierre (pixels peu saturés) : 
   const im = extImg(name), T = CASTLE[n]; if (!im || !T) return im;
   return remap(im, 'c' + n, (a, i) => { const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx < 30 || (mx - mn) / mx > 0.3) return; const k = mx / 255 * 1.12; for (let q = 0; q < 3; q++) a[i + q] = Math.min(255, T[q] * k); });
 }
-/* Décors de nuit (chapitre 2) : « n_forest » = bg_forest assombri et bleuté ; route et socles virent au clair de lune pour rester lisibles */
-const isNight = th => String(th).indexOf('n_') === 0, dayOf = th => isNight(th) ? th.slice(2) : th;
-function nightBg(im) {
+/* Décors des chapitres 2 à 5 : « n_forest » = bg_forest passé de nuit ; e_ = braise, c_ = cristal, v_ = ombre.
+   Une image bg_<thème complet>.jpg, si elle existe, remplace le recoloriage. Route et socles restent clairs pour être lisibles.
+   mix : part de gris par canal ; mul/add : teinte ; road : teinte de la route ; dot : lucioles, braises, flocons... */
+const REALM = {
+  n: { mix: [.55, .5, .5], mul: [.34, .46, .74], add: [6, 12, 36], road: [.82, 14, .92, 20, 1.1, 40], dot: '#fff6c8' },
+  e: { mix: [.55, .6, .7], mul: [.8, .36, .26], add: [34, 8, 8], road: [1.02, 26, .8, 14, .62, 6], dot: '#ffb347' },
+  c: { mix: [.7, .5, .45], mul: [.46, .74, .86], add: [20, 40, 58], road: [.86, 30, 1, 34, 1.08, 44], dot: '#ffffff' },
+  v: { mix: [.6, .7, .55], mul: [.5, .3, .62], add: [20, 6, 34], road: [.88, 24, .76, 14, 1.02, 40], dot: '#e59bff' },
+};
+const realmOf = th => { const s = String(th); return s[1] === '_' && REALM[s[0]] ? s[0] : ''; }, dayOf = th => realmOf(th) ? th.slice(2) : th;
+function realmBg(im, R) {
   const c = mk(im.width >> 1, im.height >> 1), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
-  try { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; a[i] = (a[i] * .45 + l * .55) * .34 + 6; a[i + 1] = (a[i + 1] * .5 + l * .5) * .46 + 12; a[i + 2] = (a[i + 2] * .5 + l * .5) * .74 + 36; } g.putImageData(d, 0, 0); } catch (e) { return im; }
-  g.fillStyle = '#fff6c8'; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;      // lucioles
+  try { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; for (let q = 0; q < 3; q++) a[i + q] = (a[i + q] * (1 - R.mix[q]) + l * R.mix[q]) * R.mul[q] + R.add[q]; } g.putImageData(d, 0, 0); } catch (e) { return im; }
+  g.fillStyle = R.dot; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;      // lucioles
   for (let i = 0; i < 46; i++) { const x = rnd() * c.width, y = rnd() * c.height, r = 1 + rnd() * 2.2; g.globalAlpha = 0.12; g.beginPath(); g.arc(x, y, r * 4, 0, TAU); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   g.globalAlpha = 1; return c;
 }
-const moon = im => remap(im, 'moon', (a, i) => { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; a[i] = Math.min(255, l * .82 + 14); a[i + 1] = Math.min(255, l * .92 + 20); a[i + 2] = Math.min(255, l * 1.1 + 40); });
+const moon = (im, rk) => { const T = REALM[rk].road; return remap(im, 'road' + rk, (a, i) => { const l = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; for (let q = 0; q < 3; q++) a[i + q] = Math.min(255, l * T[q * 2] + T[q * 2 + 1]); }); };
+/* Monstres des chapitres 3 à 5 : l'image m_<id>.png si elle existe, sinon le monstre de base recoloré */
+const TINT = { ember: [[30, 6, 6], [150, 30, 14], [246, 120, 32], [255, 238, 176]], frost: [[10, 22, 56], [36, 104, 184], [126, 214, 250], [246, 255, 255]], void: [[12, 4, 24], [74, 22, 118], [186, 72, 206], [255, 214, 255]] };
+function monster(id) {
+  const im = extImg('m_' + id); if (im) return im; const L = PF.MON[id] && PF.MON[id].look, b = L && extImg('m_' + L[0]);
+  return b ? remap(b, 't' + L[1], rampFn(TINT[L[1]], 0.22)) : blank;
+}
 function silhouette(im) { return im.src ? remap(im, 'sil', (a, i) => { a[i] = 42; a[i + 1] = 28; a[i + 2] = 48; }) : im; }
 const API = {
   flash, castle, silhouette, CASTLE,
   init, loading, THEMES, drawRoad, shade, mk, sparkle, star, poly, ell, rrect, OUT,
   defender(id, lvl, skin) { return skinned(extImg(id + PF.rankOf(lvl)) || blank, id, skin); },
-  monster(id) { return extImg('m_' + id) || blank; },
+  monster,
   icon(name) { return extImg('ic_' + name) || get('ic_' + name, () => drawIcon(name)); },
-  slot(theme) { if (isNight(theme)) { const s = extImg('slot'); return s && moon(s); } return extImg('slot_' + theme) || extImg('slot'); },
-  background(theme) { if (isNight(theme)) { const b = extImg('bg_' + dayOf(theme)); if (b) return { img: nightBg(b), ext: true }; theme = dayOf(theme); } const im = extImg('bg_' + theme); if (im) return { img: im, ext: true }; return { img: get('bg_' + theme, () => plain(theme)), ext: false }; },
+  slot(theme) { const rk = realmOf(theme); if (rk) { const s = extImg('slot'); return s && moon(s, rk); } return extImg('slot_' + theme) || extImg('slot'); },
+  background(theme) { const rk = realmOf(theme); if (rk && !extImg('bg_' + theme)) { const b = extImg('bg_' + dayOf(theme)); if (b) return { img: realmBg(b, REALM[rk]), ext: true }; theme = dayOf(theme); } const im = extImg('bg_' + theme); if (im) return { img: im, ext: true }; return { img: get('bg_' + theme, () => plain(theme)), ext: false }; },
   ext: extImg,
 };
 root.PFArt = API;
