@@ -13,7 +13,7 @@ bg = np.isin(lab, list(edge))
 for i in range(1, n):                                   # vrais trous (entre bras et corps) : grande zone, quasi exactement la couleur du fond
     if i not in edge and st[i, 4] > 250:
         m = lab == i
-        if np.median(d[m]) < 16: bg |= m
+        if np.median(d[m]) < 8: bg |= m
 fg = (~bg).astype(np.uint8); fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 core = cv2.erode(fg, np.ones((5, 5), np.uint8)); alpha = cv2.GaussianBlur(cv2.erode(fg, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.9)
 rgb = im.copy(); ring = (core == 0) & (alpha > 0.01)     # liseré : reprend la couleur du sujet juste à côté
