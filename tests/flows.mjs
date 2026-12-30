@@ -40,7 +40,7 @@ await ev(() => { __pfTest.game().state = 'over'; }); await wait(500); await tap(
 // record infini
 await ev(() => { __pfTest.save().bestTd = 6; __pfTest.newGame(TD.INFINITE); const g = __pfTest.game(); g.wave = 9; g.state = 'over'; }); await wait(600); await shot('record');
 await ev(() => __pfTest.setScene('menu')); await wait(400); await shot('menu');
-await ev(() => { __pfTest.startMerge({ id: 4, name: 'Dragon Nap', waves: 10, reward: 48, boss: true }); const g = __pfTest.game(); for (let i = 0; i < 10; i++) g.addUnit(['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'][i % 6], 1 + i % 5); g.wave = 9; g.startWave(); }); await wait(900); await shot('boss_fusion');
+await ev(() => { __pfTest.startMerge(MT.MLEVELS[3]); const g = __pfTest.game(); for (let i = 0; i < 10; i++) g.addUnit(['bunny', 'kitty', 'pup', 'fox', 'penguin', 'panda'][i % 6], 1 + i % 5); g.wave = 9; g.startWave(); }); await wait(900); await shot('boss_fusion');
 const nb = () => ev(() => __pfTest.game().board.flat().filter(Boolean).length); await ev(() => { __pfTest.startMerge(null); const g = __pfTest.game(); for (let i = 0; i < 6; i++) g.addUnit('pup', 1); }); a = await nb(); await tap(272, 603, 3600); c = await nb(); ok('fusion auto en mode Fusion', c < a, [a, c]); await shot('fusion_auto');
 await ev(() => { localStorage.removeItem('plushfort_run'); });
 // arrière-plan coupe le son

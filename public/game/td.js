@@ -17,7 +17,7 @@ const TCFG = {
   TYPES: {}, KINDS: {},
 };
 for (const id of PF.DEF_IDS) { const d = PF.DEF[id]; TCFG.TYPES[id] = { name: d.name, color: d.color, dmg: d.dmg + (id === 'bunny' ? 1 : id === 'kitty' ? 1 : id === 'pup' ? 2 : id === 'fox' ? 1 : id === 'penguin' ? 2 : 3), cd: d.cd + (id === 'bunny' ? 0.05 : id === 'kitty' ? 0.1 : id === 'pup' ? -0.05 : id === 'fox' ? -0.05 : id === 'penguin' ? -0.05 : 0), range: d.range, weight: d.weight, splash: d.tsplash, pierce: d.pierce, burn: d.burn, chill: d.chill, holy: d.holy, rare: d.rare, steal: d.steal }; }
-for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; TCFG.KINDS[id] = { name: m.name, sprite: id, hp: m.hp, spd: m.spd, gold: m.gold, size: m.size, fly: m.fly, armor: m.armor, heals: m.heals, summons: m.summons, boss: m.boss, swarm: m.swarm, rage: m.rage, haste: m.haste, shell: m.shell }; }
+for (const id of Object.keys(PF.MON)) { const m = PF.MON[id]; TCFG.KINDS[id] = Object.assign({ sprite: id }, m); }
 const KT = TCFG.KINDS;
 KT.slime.hp = 1; KT.nibbler.hp = 0.42; KT.nibbler.spd = 1.55; KT.nibbler.gold = 0.6; KT.shroom.hp = 1.5; KT.boar.hp = 4.2; KT.boar.spd = 0.7; KT.witchling.hp = 1.4; KT.witchling.spd = 1.05; KT.boo.spd = 1.3;
 /* Efficacité par type de dégâts selon l'armure */
@@ -79,7 +79,7 @@ function buildMap(path, opts) {
 const SPIRAL_PATH = [[-20, 92], [326, 92], [326, 500], [34, 500], [34, 176], [254, 176], [254, 420], [112, 420], [112, 256], [186, 256], [186, 304]];
 
 
-/* ---------- Dix cartes dessinées en code (le décor est peint par-dessus, la route est tracée par le jeu) ---------- */
+/* ---------- Trente cartes dessinées en code (le décor est peint par-dessus, la route est tracée par le jeu) ---------- */
 const MAPDEFS = [
   { id: 'meadow', path: SPIRAL_PATH, clear: 25 },
   { id: 'forest', path: [[-20, 96], [304, 96], [304, 196], [56, 196], [56, 296], [304, 296], [304, 396], [56, 396], [56, 492], [180, 492], [180, 534]] },
@@ -97,6 +97,22 @@ const MAPDEFS = [
   { id: 'n_beach',  path: [[60, 66], [60, 300], [180, 300], [180, 140], [310, 140], [310, 420], [60, 420], [60, 520], [220, 520]] },
   { id: 'n_shroom', path: [[-20, 500], [310, 500], [310, 390], [60, 390], [60, 280], [310, 280], [310, 160], [120, 160]] },
   { id: 'n_snow',   path: [[380, 150], [50, 150], [50, 280], [310, 280], [310, 400], [50, 400], [50, 520], [290, 520]] },
+  // Chapitres 3 à 5 : décors du chapitre 1 passés au feu (e_), au cristal (c_) et à l'ombre (v_)
+  { id: 'e_desert', path: [[-20, 200], [170, 200], [170, 130], [310, 130], [310, 310], [50, 310], [50, 430], [200, 430], [200, 520], [80, 520]] },
+  { id: 'e_autumn', path: [[380, 500], [180, 500], [180, 400], [310, 400], [310, 280], [50, 280], [50, 150], [290, 150]] },
+  { id: 'e_beach',  path: [[60, 66], [60, 200], [300, 200], [300, 320], [170, 320], [170, 420], [300, 420], [300, 520], [60, 520], [60, 330]] },
+  { id: 'e_forest', path: [[-20, 130], [300, 130], [300, 240], [150, 240], [150, 350], [300, 350], [300, 480], [50, 480], [50, 260]] },
+  { id: 'e_castle', path: [[380, 210], [240, 210], [240, 320], [310, 320], [310, 430], [180, 430], [180, 520], [50, 520], [50, 380], [120, 380], [120, 260], [50, 260], [50, 130], [180, 130]] },
+  { id: 'c_meadow', path: [[180, 66], [180, 180], [50, 180], [50, 300], [310, 300], [310, 420], [50, 420], [50, 520], [200, 520]] },
+  { id: 'c_forest', path: [[-20, 480], [190, 480], [190, 380], [50, 380], [50, 250], [190, 250], [190, 140], [310, 140], [310, 400]] },
+  { id: 'c_swamp',  path: [[380, 130], [60, 130], [60, 240], [310, 240], [310, 360], [180, 360], [180, 490], [50, 490], [50, 360]] },
+  { id: 'c_beach',  path: [[300, 66], [300, 180], [170, 180], [170, 290], [300, 290], [300, 400], [170, 400], [170, 510], [50, 510], [50, 150]] },
+  { id: 'c_snow',   path: [[-20, 520], [310, 520], [310, 130], [50, 130], [50, 410], [200, 410], [200, 240]] },
+  { id: 'v_meadow', path: [[-20, 150], [130, 150], [130, 270], [50, 270], [50, 390], [130, 390], [130, 510], [250, 510], [250, 390], [310, 390], [310, 270], [220, 270], [220, 150], [310, 150]] },
+  { id: 'v_swamp',  path: [[380, 420], [250, 420], [250, 520], [50, 520], [50, 410], [150, 410], [150, 300], [310, 300], [310, 180], [50, 180], [50, 290]] },
+  { id: 'v_shroom', path: [[60, 66], [60, 320], [180, 320], [180, 170], [310, 170], [310, 430], [60, 430], [60, 530], [200, 530]] },
+  { id: 'v_autumn', path: [[380, 140], [190, 140], [190, 250], [310, 250], [310, 370], [180, 370], [180, 500], [60, 500], [60, 150]] },
+  { id: 'v_castle', path: [[-20, 300], [90, 300], [90, 140], [310, 140], [310, 260], [200, 260], [200, 380], [310, 380], [310, 500], [60, 500], [60, 400]] },
 ];
 
 /* ---------- Bénédictions ---------- */
@@ -113,13 +129,17 @@ const BONUSES = [
   { id: 'free', name: 'Surprise Gift',           desc: 'A level 3 champion joins your squad', ok: () => true, apply: g => { if (!g.addUnit(g.randomType(), 3)) g.gold += 40; } },
 ];
 
-/* ---------- Niveaux de l'aventure : 10 cartes, une par monde ---------- */
+/* ---------- Niveaux de l'aventure : une carte par niveau ---------- */
 const U1 = ['slime'], U2 = ['slime', 'nibbler'], U3 = ['slime', 'nibbler', 'grumpkin'], U4 = ['slime', 'nibbler', 'grumpkin', 'flutter'], U5 = [...U4, 'acorn'];
 const U6 = [...U5, 'boo', ['snail', 3]], U7 = [...U6, 'shroom', ['devlet', 4]], U8 = [...U7, 'conjurer', ['wolfie', 5]];
 const U9 = [...U8.slice(0, 11), ['spinner', 4], ['boar', 5], ['rockbird', 6]];
 const U10 = [...U8.slice(0, 11), ['spinner', 3], ['boar', 4], ['rockbird', 5], ['witchling', 6], ['golem', 10]];
 const N1 = ['slime', 'nibbler', 'grumpkin', ['quill', 1], ['wolfie', 4], ['acorn', 5]], N2 = [...N1, ['lumoth', 2], ['boo', 4]], N3 = [...N1, ['beetle', 2], ['lumoth', 5], ['boar', 7]];
 const N4 = [...N3, ['shroom', 3], ['witchling', 5], ['golem', 12]], N5 = [...N4, ['conjurer', 6], ['rockbird', 8]];
+/* Chapitres 3 à 5 : chaque niveau ajoute un monstre ou en rapproche l'arrivée */
+const E1 = ['slime', 'nibbler', 'grumpkin', ['cinder', 1], ['devlet', 4], ['acorn', 6]], E2 = [...E1, ['magboar', 3], ['wolfie', 5]], E3 = [...E2, ['shroom', 4], ['quill', 6]], E4 = [...E3, ['beetle', 5], ['boar', 8]], E5 = [...E4, ['conjurer', 6], ['golem', 10]];
+const C1 = ['slime', 'nibbler', 'snail', ['frostwolf', 1], ['boo', 4], ['acorn', 5]], C2 = [...C1, ['crystal', 3], ['quill', 5]], C3 = [...C2, ['lumoth', 4], ['shroom', 6]], C4 = [...C3, ['beetle', 5], ['magboar', 8]], C5 = [...C4, ['witchling', 6], ['cinder', 8]];
+const V1 = ['slime', 'nibbler', 'grumpkin', ['shade', 1], ['wolfie', 4], ['spinner', 5]], V2 = [...V1, ['hexer', 3], ['quill', 5]], V3 = [...V2, ['lumoth', 4], ['cinder', 6]], V4 = [...V3, ['frostwolf', 4], ['crystal', 7]], V5 = [...V4, ['magboar', 6], ['beetle', 8]];
 const LEVELS = [
   { id: 1, name: 'Sunny Meadow', waves: 8, diff: 1.0, unlock: U1, reward: 30, theme: 'meadow',
     story: 'Gloops are bouncing out of the burrows! Tuck your defenders in and protect the gate.' },
@@ -151,6 +171,36 @@ const LEVELS = [
     story: 'The whole night army gathers among the glowing mushrooms. Keep your best merges for the end.' },
   { id: 15, name: 'Throne of the Moon', waves: 20, diff: 4.5, unlock: N5, reward: 350, boss: true, bossKind: 'owl', theme: 'n_snow',
     story: 'The Owl Queen rules the endless night. Defeat her and the sun will rise again!' },
+  { id: 16, name: 'Ashen Dunes', waves: 15, diff: 19, unlock: E1, reward: 240, theme: 'e_desert',
+    story: 'The sand is still warm. Cinder Gloops burst into Sparks when they fall!' },
+  { id: 17, name: 'Burning Grove', waves: 16, diff: 14, unlock: E2, reward: 260, theme: 'e_autumn',
+    story: 'Magma Boars charge in bursts through the glowing leaves. Do not blink!' },
+  { id: 18, name: 'Lava Coast', waves: 17, diff: 11.5, unlock: E3, reward: 285, miniboss: true, theme: 'e_beach',
+    story: 'Waves of lava lick the shore, and General Grumble brought sunscreen.' },
+  { id: 19, name: 'Smoldering Woods', waves: 18, diff: 8.8, unlock: E4, reward: 320, theme: 'e_forest',
+    story: 'Every tree glows from within. Hold the line until the ashes settle.' },
+  { id: 20, name: 'Dragon\'s Furnace', waves: 20, diff: 3.9, unlock: E5, reward: 500, boss: true, bossKind: 'emdragon', theme: 'e_castle',
+    story: 'The Ember Dragon sleeps on a mountain of coal. Time for a wake-up call!' },
+  { id: 21, name: 'Glass Meadow', waves: 15, diff: 24, unlock: C1, reward: 340, theme: 'c_meadow',
+    story: 'Every blade of grass rings like a bell. Frost Wolves laugh at the cold!' },
+  { id: 22, name: 'Frozen Thicket', waves: 16, diff: 16, unlock: C2, reward: 365, theme: 'c_forest',
+    story: 'Crystal Golems repair themselves when nobody hits them. Focus your fire!' },
+  { id: 23, name: 'Mirror Marsh', waves: 17, diff: 11.8, unlock: C3, reward: 395, miniboss: true, theme: 'c_swamp',
+    story: 'The water shows twice as many monsters. Sadly, some of them are real.' },
+  { id: 24, name: 'Shard Beach', waves: 18, diff: 9.8, unlock: C4, reward: 430, theme: 'c_beach',
+    story: 'Sharp shells, sharper claws. Only your best merges will hold this shore.' },
+  { id: 25, name: 'Crystal Summit', waves: 20, diff: 7.2, unlock: C5, reward: 650, boss: true, bossKind: 'marshal', theme: 'c_snow',
+    story: 'The Frost Marshal shields his whole army. Break the ice, then break him!' },
+  { id: 26, name: 'Fading Fields', waves: 15, diff: 24, unlock: V1, reward: 460, theme: 'v_meadow',
+    story: 'Colors are draining away. Shades vanish just when you take aim!' },
+  { id: 27, name: 'Whisper Swamp', waves: 16, diff: 22, unlock: V2, reward: 490, theme: 'v_swamp',
+    story: 'Hex Witches sing your heroes to sleep. Move or merge them to wake them up!' },
+  { id: 28, name: 'Hollow Caps', waves: 17, diff: 14, unlock: V3, reward: 520, miniboss: true, theme: 'v_shroom',
+    story: 'The mushrooms are watching, and they do not blink.' },
+  { id: 29, name: 'Last Autumn', waves: 18, diff: 10.5, unlock: V4, reward: 560, theme: 'v_autumn',
+    story: 'The final leaves fall in silence. Every realm sent its worst monsters.' },
+  { id: 30, name: 'Void Citadel', waves: 20, diff: 4, unlock: V5, reward: 900, boss: true, bossKind: 'voidking', theme: 'v_castle',
+    story: 'The Void King swallowed every other throne. Win this, and every plushie sleeps in peace!' },
 ];
 const K_OK = k => !!TCFG.KINDS[k];
 /* ---------- Défi quotidien : un niveau + une règle, identiques pour tous le même jour ---------- */
@@ -229,7 +279,7 @@ class TDGame {
       else q.push({ k, gap: 1 });
     }
     const last = !L.infinite && w === L.waves;
-    if (L.infinite ? w % 5 === 0 : (last && L.boss)) q.splice(Math.floor(q.length / 2), 0, { k: (L.infinite && w % 10 === 5) ? 'general' : (L.infinite && w % 20 === 0) ? 'owl' : ((L.bossKind && K_OK(L.bossKind)) ? L.bossKind : 'dragon'), gap: 1.4 });
+    if (L.infinite ? w % 5 === 0 : (last && L.boss)) q.splice(Math.floor(q.length / 2), 0, { k: (L.infinite && w % 10 === 5) ? 'general' : (L.infinite && w % 20 === 0) ? ['owl', 'emdragon', 'marshal', 'voidking'][(w / 20 - 1) % 4] : ((L.bossKind && K_OK(L.bossKind)) ? L.bossKind : 'dragon'), gap: 1.4 });
     if (!L.infinite && L.miniboss && last) q.splice(Math.floor(q.length / 2), 0, { k: 'general', gap: 1.2 });
     return q;
   }
@@ -343,6 +393,7 @@ class TDGame {
     if (i === j) return false;
     const a = this.units[i], b = this.units[j];
     if (!a) return false;
+    a.slp = 0; if (b) b.slp = 0;                       // déplacer ou fusionner réveille
     if (!b) { this.units[j] = a; this.units[i] = null; return 'move'; }
     if (this.canMerge(a, b)) {
       this.units[i] = null;
@@ -408,7 +459,7 @@ class TDGame {
     const T = TCFG.TYPES[u.type], s = this.map.slots[si], R = this.rangeOf(u);
     const inR = [];
     for (const e of this.enemies) {
-      if (e.hp <= 0 || e.d < 6) continue;
+      if (e.hp <= 0 || e.d < 6 || e.gone) continue;
       if (this.mult(u.type, e) <= 0) continue;
       const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= R) inR.push([e, p]);
     }
@@ -423,15 +474,15 @@ class TDGame {
     } else if (T.splash) {
       const rad = T.splash + u.lvl * 3;
       for (const [e, p] of inR) { const dist = Math.hypot(p.x - fp.x, p.y - fp.y); if (dist <= rad) hits.push([e, e === first ? d : d * 0.6]); }
-      for (const e of this.enemies) if (!inR.find(x => x[0] === e) && e.hp > 0 && e.d >= 6) { const p = this.pos(e); if (Math.hypot(p.x - fp.x, p.y - fp.y) <= rad && Math.hypot(p.x - s.x, p.y - s.y) <= R + rad) hits.push([e, d * 0.6]); }
+      for (const e of this.enemies) if (!inR.find(x => x[0] === e) && e.hp > 0 && e.d >= 6 && !e.gone) { const p = this.pos(e); if (Math.hypot(p.x - fp.x, p.y - fp.y) <= rad && Math.hypot(p.x - s.x, p.y - s.y) <= R + rad) hits.push([e, d * 0.6]); }
     } else hits.push([first, d]);
     for (const [e, dm0] of hits) {
-      let dm = dm0; if (e.sh > 0) { e.sh--; dm *= 0.15; if (!e.sh) { const ps = this.pos(e); this.fx.push({ k: 'pop', x: ps.x, y: ps.y, t: 0, life: 0.35 }); } }      // bouclier du scarabée
+      let dm = PF.monHit(e, dm0); if (e.broke) { { const ps = this.pos(e); this.fx.push({ k: 'pop', x: ps.x, y: ps.y, t: 0, life: 0.35 }); } }      // bouclier du scarabée
       e.hp -= dm * this.mult(u.type, e); e.flash = 0.08;
       if (e === first) { const pn = this.pos(e); this.fx.push({ k: 'num', v: Math.round(dm * this.mult(u.type, e)), x: pn.x, y: pn.y - 18, t: 0, life: 0.55 }); }
       if (T.steal && this.rng() < T.steal + 0.02 * u.lvl) { const n = 1 + Math.floor(u.lvl / 3); this.gold += n; this.stolen = (this.stolen || 0) + n; this.fx.push({ k: 'coin', v: n, x: s.x, y: s.y - 40, t: 0, life: 0.8 }); }
       if (T.burn) { e.burn = T.burn; e.burnD = d * 0.32 * (1 + 0.1 * u.lvl) * sy.burn; }
-      if (T.chill) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl + sy.freeze) { e.freeze = 0.7; const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_ice.png', x: pe.x, y: pe.y - 4, t: 0, life: 0.5, size: 40, rise: 0 }); } }
+      if (T.chill && !TCFG.KINDS[e.kind].cold) { e.chill = T.chill + 0.12 * u.lvl; if (!e.boss && this.rng() < 0.08 + 0.025 * u.lvl + sy.freeze) { e.freeze = 0.7; const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_ice.png', x: pe.x, y: pe.y - 4, t: 0, life: 0.5, size: 40, rise: 0 }); } }
       if (T.holy) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_holy.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.4, size: 36, rise: 0, add: true }); }
       if (u.type === 'lance' && e === first) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_hit.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.3, size: 30, rise: 0, add: true }); }
       if (u.type === 'mage' && e === first) { const pe = this.pos(e); this.fx.push({ k: 'spr', img: 'fxs_magic.png', x: pe.x, y: pe.y - 6, t: 0, life: 0.45, size: 34, rise: 0 }); }
@@ -443,7 +494,7 @@ class TDGame {
   }
 
   /* ---------- Pouvoir actif des héros niveau max ---------- */
-  powerReady(si) { const u = this.units[si]; return !!u && u.lvl >= TCFG.MAX_LVL && !(u.pw > 0) && this.state === 'play'; }
+  powerReady(si) { const u = this.units[si]; return !!u && u.lvl >= TCFG.MAX_LVL && !(u.pw > 0) && !(u.slp > 0) && this.state === 'play'; }
   usePower(si) {
     if (!this.powerReady(si)) return false;
     const u = this.units[si], s = this.map.slots[si], d = this.unitDmg(u), list = this.enemies.filter(e => e.hp > 0);
@@ -452,7 +503,7 @@ class TDGame {
     else if (u.type === 'kitty') { const f = list.slice().sort((a, b) => this.progress(b) - this.progress(a))[0]; if (f) { const fp = this.pos(f); list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - fp.x, p.y - fp.y) <= 80) hit(e, d * 9); }); this.fx.push({ k: 'meteor', x: fp.x, y: fp.y, t: 0, life: 0.6 }); } }
     else if (u.type === 'pup') { list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= this.rangeOf(u) * 1.5) hit(e, d * 5); }); }
     else if (u.type === 'fox') { list.forEach(e => { e.burn = 5; e.burnD = d * 0.9; hit(e, d * 1.5); }); }
-    else if (u.type === 'penguin') { list.forEach(e => { if (e.boss) e.chill = 3; else e.freeze = 2.2; e.flash = 0.25; }); }
+    else if (u.type === 'penguin') { list.forEach(e => { if (TCFG.KINDS[e.kind].cold) return; if (e.boss) e.chill = 3; else e.freeze = 2.2; e.flash = 0.25; }); }
     else if (u.type === 'panda') { this.wall = Math.min(this.wallMax, this.wall + 3); list.forEach(e => { const p = this.pos(e); if (Math.hypot(p.x - s.x, p.y - s.y) <= this.rangeOf(u) * 1.5) hit(e, d * 4); }); }
     else if (u.type === 'raccoon') { list.forEach(e => hit(e, d * 3)); const n = 15 + 2 * this.wave; this.gold += n; this.stolen = (this.stolen || 0) + n; this.fx.push({ k: 'coin', v: n, x: s.x, y: s.y - 40, t: 0, life: 1.2 }); }
     u.pw = TCFG.POWER_CD; u.kick = 0.3; this.fx.push({ k: 'merge', slot: si, t: 0, life: 0.7 });
@@ -514,7 +565,7 @@ class TDGame {
     this._syn = this.units.map((u, i) => u ? this.synOf(i) : null);
     this.units.forEach((u, i) => {
       if (!u) return;
-      u.kick = Math.max(0, u.kick - dt); u.cd -= dt;
+      u.kick = Math.max(0, u.kick - dt); if (u.slp > 0) { u.slp -= dt; return; } u.cd -= dt;
       if (u.cd <= 0) u.cd = this.fire(u, i) ? this.cooldown(u, i) : 0.08;
       if (u.pw > 0) u.pw = Math.max(0, u.pw - dt);
     });
@@ -527,9 +578,14 @@ class TDGame {
       if (e.burn > 0) { e.burn -= dt; e.hp -= (e.burnD || 0) * dt; }
       if (e.freeze > 0) { e.freeze -= dt; sm = 0; } else if (e.chill > 0) { e.chill -= dt; sm = 0.55; }
       const K = TCFG.KINDS[e.kind];
-      if (K.rage && e.hp < e.maxhp * 0.5) { sm *= K.rage; e.fast = 1; }
+      sm *= PF.monTick(e, K, dt);
       e.lit = 0; if (lamps.length && !K.haste && !e.boss) { const p = this.pos(e); for (const [, q, h] of lamps) if (Math.hypot(p.x - q.x, p.y - q.y) < 58) { sm *= h; e.lit = 1; break; } }
       e.d += e.spd * k * sm * dt;
+      if (K.hex && e.d > 30 && PF.monEvery(e, 'xT', K.hex, dt)) {       // endort le héros éveillé le plus proche
+        const p = this.pos(e); let bi = -1, bd = 170; this.units.forEach((u, i) => { if (!u || u.slp > 0) return; const s = this.map.slots[i], q = Math.hypot(s.x - p.x, s.y - p.y); if (q < bd) { bd = q; bi = i; } });
+        if (bi >= 0) { this.units[bi].slp = PF.HEX_T; this.fx.push({ k: 'hex', x: p.x, y: p.y, tx: this.map.slots[bi].x, ty: this.map.slots[bi].y, t: 0, life: 0.5 }); }
+      }
+      if (K.ward && e.d > 30 && PF.monEvery(e, 'wT', 5, dt)) { const p = this.pos(e); for (const o of this.enemies) if (o !== e && !o.boss && o.hp > 0) { const q = this.pos(o); if (Math.hypot(q.x - p.x, q.y - p.y) < 110) o.sh = Math.max(o.sh || 0, K.ward); } this.fx.push({ k: 'ward', x: p.x, y: p.y, t: 0, life: 0.6 }); }
       if (K.heals) {
         e.hT = (e.hT || 0) + dt;
         if (e.hT >= 2.2) {
@@ -551,7 +607,7 @@ class TDGame {
     }
     for (const b of born) this.enemies.push(b);
 
-    const alive = []; const end = this.map.total;
+    const alive = [], bits = []; const end = this.map.total;
     for (const e of this.enemies) {
       const p = this.pos(e), limit = e.fly ? Math.hypot(this.map.end[0] - this.map.start[0], this.map.end[1] - this.map.start[1]) : end;
       if (e.hp <= 0) {
@@ -559,11 +615,12 @@ class TDGame {
         this.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: 0.35 });
         this.fx.push({ k: 'spr', img: 'fxs_gold.png', x: p.x, y: p.y - 6, t: 0, life: 0.7, size: e.boss ? 54 : 30, rise: 16 });
         this.events.push({ t: 'kill', boss: e.boss });
+        const sp = TCFG.KINDS[e.kind].split; if (sp) for (const back of [0, 16]) { const hp = this.hpOf(this.wave) * TCFG.KINDS[sp].hp; bits.push({ id: this.nextId++, kind: sp, d: Math.max(6, e.d - back), hp, maxhp: hp, spd: e.spd * TCFG.KINDS[sp].spd, flash: 0, dmg: 1, boss: false, fly: false, big: 1, t: 0, spawned: true }); }
       } else if (e.d >= limit) {
         this.wall -= e.dmg; this.leakT = 0.35; this.events.push({ t: 'leak' });
       } else alive.push(e);
     }
-    this.enemies = alive;
+    this.enemies = alive.concat(bits);
 
     if (this.wall <= 0) { this.wall = 0; this.state = 'over'; this.events.push({ t: 'lose' }); return; }
     if (!this.spawnQ.length && !this.enemies.length) this.endWave();

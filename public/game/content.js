@@ -53,11 +53,22 @@ const MON = {
   lumoth:   { name: 'Lantern Moth',     hp: 1.2,  spd: 0.95, gold: 2.6, size: 52, color: '#4fb8b0', fly: true, haste: 1.3 },  // sa lanterne fait courir ses voisins
   beetle:   { name: 'Beetle Knight',    hp: 4.6,  spd: 0.62, gold: 3.8, size: 58, color: '#1f8a5a', armor: 'plate', shell: 6 }, // bouclier : absorbe les 6 premiers coups
   owl:      { name: 'Owl Queen',        hp: 32,   spd: 0.34, gold: 30,  size: 96, color: '#2b3f7a', boss: true, summons: 'lumoth' },
+  /* Chapitres 3 à 5. look : [monstre de base, teinte] tant que l'image m_<id>.png n'existe pas (voir art.js) */
+  cinder:   { name: 'Cinder Gloop',     hp: 1.8,  spd: 0.9,  gold: 1.8, size: 50, color: '#e2572b', split: 'spark', look: ['slime', 'ember'] },             // éclate en deux étincelles
+  spark:    { name: 'Spark',            hp: 0.35, spd: 1.55, gold: 0.4, size: 30, color: '#ffb347', look: ['nibbler', 'ember'] },
+  magboar:  { name: 'Magma Boar',       hp: 4.2,  spd: 0.6,  gold: 3.6, size: 60, color: '#c23a1c', armor: 'plate', charge: 3, look: ['boar', 'ember'] },   // fonce 1 s toutes les 4 s
+  emdragon: { name: 'Ember Dragon',     hp: 34,   spd: 0.34, gold: 32,  size: 96, color: '#d8401f', boss: true, summons: 'cinder', look: ['dragon', 'ember'] },
+  frostwolf:{ name: 'Frost Wolf',       hp: 1.5,  spd: 1.3,  gold: 1.8, size: 46, color: '#5fc3ea', swarm: 2, cold: true, look: ['wolfie', 'frost'] },       // insensible au froid
+  crystal:  { name: 'Crystal Golem',    hp: 5.6,  spd: 0.5,  gold: 4.4, size: 64, color: '#7ad9f0', armor: 'plate', cold: true, regen: 0.09, look: ['golem', 'frost'] }, // se répare dès qu'on le laisse tranquille
+  marshal:  { name: 'Frost Marshal',    hp: 34,   spd: 0.34, gold: 34,  size: 92, color: '#3d9fd6', boss: true, ward: 4, look: ['general', 'frost'] },         // distribue des boucliers
+  shade:    { name: 'Shade',            hp: 1.6,  spd: 1.05, gold: 2,   size: 52, color: '#8b3fc0', armor: 'ghost', phase: true, look: ['boo', 'void'] },     // disparaît 1 s toutes les 3 s
+  hexer:    { name: 'Hex Witch',        hp: 2.3,  spd: 0.75, gold: 3.4, size: 54, color: '#a02fb0', armor: 'ghost', hex: 6, look: ['witchling', 'void'] },     // endort un héros
+  voidking: { name: 'Void King',        hp: 38,   spd: 0.33, gold: 40,  size: 110, color: '#5a1f8a', boss: true, hex: 5, summons: 'shade', look: ['king', 'void'] },
   king:     { name: 'King Cavity',      hp: 34,   spd: 0.34, gold: 30,  size: 110, color: '#5c4a7a', boss: true },
 };
 /* Ordre d'apparition en mode infini (id, vague d'entrée, poids) */
 const INF_POOL = [['slime', 1, 5], ['nibbler', 3, 3], ['grumpkin', 5, 3], ['flutter', 7, 2.5], ['acorn', 9, 2.5], ['boo', 11, 2.5], ['shroom', 13, 1.5], ['conjurer', 15, 1.2],
-  ['snail', 6, 2], ['devlet', 8, 2], ['wolfie', 10, 2], ['spinner', 12, 2], ['rockbird', 14, 2], ['boar', 16, 2], ['witchling', 18, 1.6], ['golem', 22, 1.2], ['quill', 20, 1.6], ['lumoth', 24, 1.2], ['beetle', 26, 1.3]];
+  ['snail', 6, 2], ['devlet', 8, 2], ['wolfie', 10, 2], ['spinner', 12, 2], ['rockbird', 14, 2], ['boar', 16, 2], ['witchling', 18, 1.6], ['golem', 22, 1.2], ['quill', 20, 1.6], ['lumoth', 24, 1.2], ['beetle', 26, 1.3], ['cinder', 23, 1.5], ['magboar', 27, 1.2], ['frostwolf', 29, 1.6], ['crystal', 31, 1.1], ['shade', 33, 1.5], ['hexer', 35, 0.9]];
 
 /* Conseils affichés à la première apparition d'un monstre */
 const TIPS = {
@@ -77,6 +88,15 @@ const TIPS = {
   lumoth: 'Its lantern makes nearby monsters run. Shoot it down first!',
   beetle: 'Its shield soaks up the first 6 hits. Fast heroes break it!',
   owl: 'BOSS! The Owl Queen spreads her wings!',
+  cinder: 'Bursts into two Sparks. Keep some shots for them!',
+  magboar: 'Charges every few seconds. Slow it down before the gate!',
+  frostwolf: 'Cold does nothing to it. Penguins cannot slow it!',
+  crystal: 'Repairs itself when nobody hits it. Focus your fire!',
+  shade: 'Fades away and cannot be hit for a moment. Spread your heroes!',
+  hexer: 'Puts a hero to sleep. Move or merge the hero to wake it up!',
+  emdragon: 'BOSS! The Ember Dragon sets the road on fire!',
+  marshal: 'BOSS! The Frost Marshal shields the whole horde!',
+  voidking: 'BOSS! The Void King puts your heroes to sleep!',
   king: 'FINAL BOSS! King Cavity rises!',
 };
 
@@ -87,6 +107,21 @@ const VS = {
   fly:   { bunny: 1.4, kitty: 1, pup: 0, fox: 1, penguin: 1, panda: 0.6, raccoon: 1.2 },
 };
 
-root.PF = { DEF, DEF_IDS, RANKS, rankOf, MON, INF_POOL, TIPS, VS };
+/* Pouvoirs communs aux deux modes : renvoie le multiplicateur de vitesse du monstre pour cet instant */
+function monTick(e, K, dt) {
+  let m = 1;
+  if (K.rage && e.hp < e.maxhp * 0.5) m *= K.rage;
+  if (K.charge) { e.ct = (e.ct == null ? (e.id * 0.7) % 3 : e.ct) + dt; e.rush = e.ct % 4 > 3; if (e.rush) m *= K.charge; }
+  if (K.regen) { if (e.hurt > 0) { e.hurt -= dt; e.mend = false; } else { e.mend = e.hp > 0 && e.hp < e.maxhp; if (e.mend) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * K.regen * dt); } }
+  if (K.phase) { e.pt = (e.pt == null ? (e.id * 0.9) % 3 : e.pt) + dt; e.gone = e.pt % 3.2 > 2.2; }
+  return m;
+}
+/* Dégâts d'un tir : bouclier entamé (e.broke = il vient de céder), réparation interrompue */
+function monHit(e, dm) { e.hurt = 1.4; e.broke = false; if (e.sh > 0) { e.sh--; dm *= 0.15; e.broke = !e.sh; } return dm; }
+/* Minuteur d'un pouvoir (sort, boucliers) : vrai quand il se déclenche */
+function monEvery(e, key, s, dt) { e[key] = (e[key] || 0) + dt; if (e[key] < s) return false; e[key] = 0; return true; }
+const HEX_T = 3;      // durée du sommeil d'un héros
+
+root.PF = { monTick, monHit, monEvery, HEX_T, DEF, DEF_IDS, RANKS, rankOf, MON, INF_POOL, TIPS, VS };
 if (typeof module !== 'undefined' && module.exports) module.exports = root.PF;
 })(typeof window !== 'undefined' ? window : globalThis);
